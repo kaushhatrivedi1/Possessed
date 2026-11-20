@@ -21,3 +21,5 @@ export interface ChatRequest {
   message: string;
   sessionId: string;
 }
+
+export * from './events.js';

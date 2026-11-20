@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./model": "./src/model/index.ts",
-    "./schema": "./src/schema/index.ts"
+    "./schema": "./src/schema/index.ts",
+    "./engine": "./src/engine/index.ts"
   },
   "scripts": {
     "test": "vitest run",
@@ -20,6 +21,8 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "fast-check": "^3.23.2",
+    "tsx": "^4.23.15",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   }

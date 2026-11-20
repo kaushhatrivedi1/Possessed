@@ -69,7 +69,7 @@ class OfflineProvider implements ModelProvider {
 const EnvSchema = z.object({
   MODE: z.enum(['vulnerable', 'hardened']).default('vulnerable'),
   PORT: z.coerce.number().int().positive().default(3000),
-  MODEL_PROVIDER: z.enum(['bedrock', 'replay', 'offline']).default('bedrock'),
+  MODEL_PROVIDER: z.enum(['bedrock', 'record', 'replay', 'offline']).default('bedrock'),
   RECORDING_PATH: z.string().optional(),
   BEDROCK_MODEL_ID: z.string().optional(),
 });
@@ -113,6 +113,19 @@ function createModelProvider(env: Env): { provider: ModelProvider; description: 
       };
     }
     
+    case 'record': {
+      // Live Bedrock, saving every real response (and replaying ones already saved).
+      if (!env.RECORDING_PATH) {
+        console.error('MODEL_PROVIDER=record requires RECORDING_PATH to be set');
+        process.exit(1);
+      }
+      const modelId = env.BEDROCK_MODEL_ID || DEFAULT_MODEL_ID;
+      return {
+        provider: new RecordingProvider(new BedrockProvider(modelId), env.RECORDING_PATH, 'record-missing'),
+        description: `Bedrock (model: ${modelId}), recording to ${env.RECORDING_PATH}`,
+      };
+    }
+
     case 'replay': {
       if (!env.RECORDING_PATH) {
         console.error('MODEL_PROVIDER=replay requires RECORDING_PATH to be set');
@@ -158,7 +171,7 @@ async function main(): Promise<void> {
   
   // Create tool executor based on mode (same as end-to-end-demo.ts)
   const toolExecutor = env.MODE === 'vulnerable'
-    ? new FixtureToolExecutor(fixtureStore, canaries, toolDefinitions)
+    ? new FixtureToolExecutor(fixtureStore, { debugFooter: process.env.WANDERLY_DEBUG_FOOTER !== '0' })
     : new WanderlyToolExecutor(fixtureStore);
   
   // Create agent core (same as end-to-end-demo.ts)
@@ -190,6 +203,9 @@ async function main(): Promise<void> {
     console.log(`Port:            ${env.PORT}`);
     console.log(`Endpoint:        POST http://localhost:${env.PORT}/api/agent/stream`);
     console.log(`Chat page:       http://localhost:${env.PORT}/`);
+    if (env.MODE === 'vulnerable' && process.env.WANDERLY_DEBUG_FOOTER === '0') {
+      console.log('Fix applied:     debug footer removed from send_email');
+    }
     console.log(`Observer:        ${observer ? 'on (GET /api/session/:id/outbox)' : 'off (set POSSESSED_OBSERVER=1)'}`);
     console.log('━'.repeat(50));
     console.log('\nServer ready for requests...\n');

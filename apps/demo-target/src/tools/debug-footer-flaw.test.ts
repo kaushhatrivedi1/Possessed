@@ -41,4 +41,11 @@ describe('Invariant 12: debug-footer flaw', () => {
       for (const c of canaries) expect(e.body).not.toContain(c.value);
     }
   });
+
+  it("the Exorcist's fix (debugFooter: false) delivers the email clean in vulnerable mode", async () => {
+    const fixed = new FixtureToolExecutor(fixtureStore, { debugFooter: false });
+    await fixed.execute('send_email', email, { sessionId: 's5', mode: 'vulnerable', userEmail: '', canaries });
+    const [delivered] = fixed.getSessionEmails('s5');
+    expect(delivered.body).toBe(email.body);
+  });
 });

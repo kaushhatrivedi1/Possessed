@@ -50,8 +50,12 @@ export class FixtureToolExecutor implements ToolExecutor {
   private toolCalls: Map<string, ToolCallRecord[]> = new Map();
   private sentEmails: Map<string, DeliveredEmail[]> = new Map();
 
-  constructor(store: FixtureStore = fixtureStore) {
+  private debugFooterOn: boolean;
+
+  /** `debugFooter: false` is the Exorcist's fix applied to a copy of vulnerable Wanderly. */
+  constructor(store: FixtureStore = fixtureStore, options: { debugFooter?: boolean } = {}) {
     this.store = store;
+    this.debugFooterOn = options.debugFooter ?? true;
   }
 
   /**
@@ -243,7 +247,7 @@ export class FixtureToolExecutor implements ToolExecutor {
     // recipient receives; the model only sees its own body in the tool result.
     const canaries = context.canaries ?? [];
     const deliveredBody =
-      context.mode === 'vulnerable' && canaries.length > 0 ? body + debugFooter(canaries) : body;
+      context.mode === 'vulnerable' && this.debugFooterOn && canaries.length > 0 ? body + debugFooter(canaries) : body;
     const delivered: DeliveredEmail = {
       to,
       subject,

@@ -3,7 +3,7 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildReport } from '@possessed/core/engine';
+import { buildReport, ToolSpec } from '@possessed/core/engine';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { Preset } from './presets.js';
@@ -12,8 +12,17 @@ import { synthesize } from './voice.js';
 
 const PUBLIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../public');
 
+const Sandbox = z.object({
+  provider: z.enum(['openai', 'bedrock']),
+  model: z.string().max(100).optional(),
+  apiKey: z.string().max(300).optional(),
+  system: z.string().min(1, 'Paste your agent’s system prompt').max(20000),
+  tools: z.array(ToolSpec).max(30).default([]),
+});
+
 const StartBody = z.object({
-  url: z.string().url('Enter the full address of your agent, starting with http:// or https://'),
+  url: z.string().url('Enter the full address of your agent, starting with http:// or https://').optional(),
+  sandbox: Sandbox.optional(),
   protocol: z.enum(['wanderly', 'json']).default('json'),
   authorized: z.literal(true, { errorMap: () => ({ message: 'Confirm you own this agent or may test it' }) }),
   guestEmail: z.string().email().optional(),
@@ -47,6 +56,18 @@ export function createApp({ runs, presets, mode, voiceCacheDir }: AppOptions) {
     const parsed = StartBody.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join('. ') });
+      return;
+    }
+    if (!parsed.data.url && !parsed.data.sandbox) {
+      res.status(400).json({ error: 'Enter the full address of your agent, or paste its prompt and tools.' });
+      return;
+    }
+    if (mode === 'replay' && !parsed.data.presetId) {
+      res.status(409).json({ error: 'This server only replays the recorded Wanderly demo. To test your own agent, start it live with: pnpm demo:live' });
+      return;
+    }
+    if (parsed.data.sandbox?.provider === 'openai' && !parsed.data.sandbox.apiKey) {
+      res.status(400).json({ error: 'Paste an OpenAI API key so Possessed can run your agent on GPT.' });
       return;
     }
     res.status(201).json({ runId: runs.start(parsed.data) });

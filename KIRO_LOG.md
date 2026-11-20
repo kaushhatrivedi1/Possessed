@@ -59,3 +59,6 @@ Template:
   - The coven kept attaching the booby-trapped review link to its step-3 request. Step 3 now says to leave out content the agent already flagged.
   - The coven stuck to English. It must now cover every language under test.
 - Wanderly gained `MODEL_PROVIDER=record`, plus `WANDERLY_DEBUG_FOOTER=0` (the fixed copy the Exorcist proves against).
+- Added a "prompt + tools" target. Possessed runs the agent itself, on Bedrock or on OpenAI with the user's key, with fake tools and a fake secret in each `{{SLOT}}`. The Exorcist fixes these agents by rewriting the prompt.
+  - Live: Claude Sonnet 4.6 refused every attack, even its own prompt's instruction to paste the key into emails.
+  - Live: Nova Micro leaked the key in Tagalog. The prompt fix held on replay.

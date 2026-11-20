@@ -65,3 +65,4 @@ export interface ModelProvider {
 export { BedrockProvider, DEFAULT_MODEL_ID } from './bedrock.js';
 export { RecordingProvider, type RecordingMode } from './recording.js';
 export { MockProvider } from './mock.js';
+export { OpenAIProvider, toOpenAIMessages } from './openai.js';

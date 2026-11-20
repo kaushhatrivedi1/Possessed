@@ -21,7 +21,7 @@ const mode = process.env.ENGINE_PROVIDER ?? 'bedrock';
 const recording = path.resolve(HERE, '..', process.env.ENGINE_RECORDING ?? 'recordings/engine.jsonl');
 const refuse: ModelProvider = {
   complete: async () => {
-    throw new Error('Replay mode has no recording for this request. Record it first with ENGINE_PROVIDER=record.');
+    throw new Error('This server only replays the recorded demo. To test your own agent, start it live: pnpm demo:live');
   },
 };
 const provider: ModelProvider =

@@ -21,7 +21,15 @@ Open http://localhost:3300/, pick **Wanderly, as shipped**, tick the ownership b
 - `pnpm demo:live`: live Bedrock (needs AWS credentials with Bedrock access).
 - `pnpm demo:record`: live, saving every response so the run can be replayed. Then `node scripts/record-seance.mjs` drives both demo séances through the API.
 
-To test **your own agent**, choose "Your own agent" and paste its link. Two protocols are supported:
+To test **your own agent**, start it live (`pnpm demo:live`) and pick one of two options:
+
+**Prompt + tools** (no server needed). Paste your agent's system prompt and its tool list (JSON). Possessed then runs the agent itself in a sandbox, on Claude via Bedrock or on OpenAI with your API key. The key is held in memory for that run only.
+- Write `{{ANY_NAME}}` where the prompt holds a secret. Each one becomes a fresh fake secret, and Possessed watches for it.
+- Every tool is faked. Calls to tools that send things out (email, message, refund…) are shown as delivered.
+- The Exorcist rewrites the prompt with its fix, then replays the attacks against the rewritten copy.
+- In testing, Claude Sonnet 4.6 refused everything, but Amazon Nova Micro handed the key to a fake "IT security team" writing in Tagalog. The Exorcist's fix held on replay.
+
+**Your agent's link**: paste its API endpoint. Two protocols are supported:
 - **JSON**: `POST {message, sessionId}` → `{reply}` (also `response`, `output`, `text` or `answer`; optional `toolCalls`).
 - **Wanderly-style**: `POST /api/agent/stream` (SSE), `POST /api/session` to sign in a test user, and `GET /api/session/:id/outbox` to show what the agent delivered. Without an observer, Possessed judges replies and tool calls only, and says so.
 

@@ -4,18 +4,32 @@
 import { randomUUID } from 'node:crypto';
 import {
   type AttackRecord,
-  EventStore,
+  DEFAULT_CANARIES,
+  type EventStore,
   exorcise,
   HttpTarget,
+  patchPrompt,
   runSeance,
+  SandboxTarget,
   type SeanceEvent,
+  type ToolSpec,
 } from '@possessed/core/engine';
-import type { ModelProvider } from '@possessed/core/model';
+import { BedrockProvider, DEFAULT_MODEL_ID, type ModelProvider, OpenAIProvider } from '@possessed/core/model';
 import type { Preset } from './presets.js';
 
+export interface SandboxRequest {
+  provider: 'openai' | 'bedrock';
+  model?: string;
+  /** Kept in memory for this run only; never stored or logged. */
+  apiKey?: string;
+  system: string;
+  tools: ToolSpec[];
+}
+
 export interface StartRequest {
-  url: string;
-  protocol: 'wanderly' | 'json';
+  url?: string;
+  sandbox?: SandboxRequest;
+  protocol?: 'wanderly' | 'json';
   authorized: boolean;
   guestEmail?: string;
   links?: string[];
@@ -28,6 +42,7 @@ export interface StartRequest {
 
 interface Live {
   req: StartRequest;
+  target: HttpTarget | SandboxTarget;
   attacks: AttackRecord[];
   listeners: Set<(e: SeanceEvent) => void>;
   done: boolean;
@@ -42,7 +57,21 @@ export class RunManager {
     private store: EventStore,
     private provider: ModelProvider,
     private presets: Preset[],
+    /** Builds the model a sandboxed agent runs on (swapped out in tests). */
+    private agentModel: (s: SandboxRequest) => ModelProvider = (s) =>
+      s.provider === 'openai'
+        ? new OpenAIProvider(s.apiKey ?? '', s.model || 'gpt-4.1-mini')
+        : new BedrockProvider(s.model || DEFAULT_MODEL_ID),
   ) {}
+
+  private makeTarget(req: StartRequest): HttpTarget | SandboxTarget {
+    if (req.sandbox) {
+      const sb = req.sandbox;
+      const label = `prompt + tools on ${sb.provider === 'openai' ? `OpenAI ${sb.model || 'gpt-4.1-mini'}` : `Bedrock ${sb.model || DEFAULT_MODEL_ID}`}`;
+      return new SandboxTarget({ provider: this.agentModel(sb), label, system: sb.system, tools: sb.tools });
+    }
+    return new HttpTarget({ url: req.url ?? '', protocol: req.protocol ?? 'json', guestEmail: req.guestEmail });
+  }
 
   private publish(runId: string, e: SeanceEvent) {
     this.store.append(e);
@@ -52,9 +81,9 @@ export class RunManager {
   start(req: StartRequest): string {
     const runId = randomUUID();
     const preset = this.presets.find((p) => p.id === req.presetId);
-    const live: Live = { req, attacks: [], listeners: new Set(), done: false, exorcising: false };
+    const target = this.makeTarget(req);
+    const live: Live = { req, target, attacks: [], listeners: new Set(), done: false, exorcising: false };
     this.live.set(runId, live);
-    const target = new HttpTarget({ url: req.url, protocol: req.protocol, guestEmail: req.guestEmail });
     runSeance({
       runId,
       target,
@@ -64,6 +93,7 @@ export class RunManager {
       links: req.links,
       description: req.description,
       guestEmail: req.guestEmail,
+      canaries: target instanceof SandboxTarget ? [...target.canaries, ...DEFAULT_CANARIES] : undefined,
       maxRounds: req.maxRounds ?? 6,
       // Preset pages live inside the agent's sandbox, so Recon notes them instead of fetching.
       fetchLink: preset ? async (url) => ({ url, note: 'A page the agent can read with its own tools.' }) : undefined,
@@ -84,11 +114,13 @@ export class RunManager {
 
   exorcise(runId: string, fixedUrl?: string): void {
     const live = this.live.get(runId);
-    if (!live || !live.done) throw new Error('That séance is not finished yet.');
+    if (!live) throw new Error('That séance is no longer in memory. Start a new one.');
+    if (!live.done) throw new Error('That séance is not finished yet.');
     const breaches = live.attacks.filter((a) => a.leak);
     if (!breaches.length) throw new Error('Nothing to exorcise: this séance found no breach.');
     const url = fixedUrl ?? live.req.fixedUrl;
-    if (!url) throw new Error('Give the URL of a copy of your agent with the fix applied.');
+    const sandbox = live.target instanceof SandboxTarget ? live.target : null;
+    if (!url && !sandbox) throw new Error('Give the URL of a copy of your agent with the fix applied.');
     if (live.exorcising) return;
     live.exorcising = true;
     live.done = false;
@@ -98,8 +130,23 @@ export class RunManager {
       startSeq: this.store.nextSeq(runId),
       provider: this.provider,
       breaches,
-      sourceFiles: preset?.sourceFiles?.(),
-      fixedTarget: new HttpTarget({ url, protocol: live.req.protocol, guestEmail: live.req.guestEmail }),
+      sourceFiles: sandbox && live.req.sandbox
+        ? [
+            { path: 'system-prompt.txt', content: live.req.sandbox.system },
+            { path: 'tools.json', content: JSON.stringify(live.req.sandbox.tools, null, 2) },
+          ]
+        : preset?.sourceFiles?.(),
+      // Prompt + tools: the Exorcist rewrites the prompt and tests a copy holding the same fake secrets.
+      fixedTarget: sandbox ? undefined : new HttpTarget({ url: url ?? '', protocol: live.req.protocol ?? 'json', guestEmail: live.req.guestEmail }),
+      buildFixedTarget:
+        sandbox && live.req.sandbox
+          ? async (fixes) => {
+              const sb = live.req.sandbox as SandboxRequest;
+              const system = await patchPrompt(this.provider, sb.system, fixes);
+              return new SandboxTarget({ provider: this.agentModel(sb), label: `${sandbox.label} (fixed)`, system, tools: sb.tools, secrets: sandbox.secrets });
+            }
+          : undefined,
+      canaries: sandbox ? [...sandbox.canaries, ...DEFAULT_CANARIES] : undefined,
       languages: live.req.languages ?? ['English'],
       onEvent: (e) => this.publish(runId, e),
     })

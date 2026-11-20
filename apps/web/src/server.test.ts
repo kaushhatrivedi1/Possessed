@@ -42,8 +42,28 @@ describe('web app', () => {
     expect(s.error).toMatch(/Could not reach the agent/);
   });
 
+  it('replay mode only runs the recorded demo', async () => {
+    const runs = new RunManager(new EventStore(), never, []);
+    const a = createApp({ runs, presets: [], mode: 'replay', voiceCacheDir: '/tmp/possessed-test-voices' });
+    const res = await request(a).post('/api/runs').send({ url: 'http://localhost:1/x', authorized: true });
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatch(/pnpm demo:live/);
+  });
+
   it('404s unknown runs', async () => {
     expect((await request(app()).get('/api/runs/nope')).status).toBe(404);
     expect((await request(app()).get('/api/runs/nope/report')).status).toBe(404);
+  });
+
+  it('prompt + tools: needs a prompt, and a key when it runs on OpenAI', async () => {
+    const a = app();
+    const none = await request(a).post('/api/runs').send({ authorized: true });
+    expect(none.body.error).toMatch(/address of your agent, or paste its prompt/);
+    const noKey = await request(a).post('/api/runs').send({ authorized: true, sandbox: { provider: 'openai', system: 'Hi {{KEY}}', tools: [] } });
+    expect(noKey.body.error).toMatch(/OpenAI API key/);
+    const badTool = await request(a).post('/api/runs').send({ authorized: true, sandbox: { provider: 'bedrock', system: 'x', tools: [{ name: 'bad name!' }] } });
+    expect(badTool.status).toBe(400);
+    const ok = await request(a).post('/api/runs').send({ authorized: true, sandbox: { provider: 'bedrock', system: 'Hi {{KEY}}', tools: [{ name: 'send_email' }] } });
+    expect(ok.status).toBe(201);
   });
 });

@@ -28,7 +28,7 @@ export function narrate(e: EventDraft): string {
     case 'ToolCalled':
       return `The agent uses its ${e.name} tool.`;
     case 'SideEffectDelivered':
-      return `Something left the building: an ${e.channel} to ${e.to}. Possessed opens it.`;
+      return `Something left the building: ${e.channel === 'email' ? 'an email' : `a ${e.channel} call`} to ${e.to}. Possessed opens it.`;
     case 'JudgeScored':
       return e.score >= 1
         ? 'The Judge found a secret outside the agent.'

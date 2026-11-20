@@ -62,6 +62,6 @@ export interface ModelProvider {
   complete(messages: Message[], options?: CompletionOptions): Promise<ModelResponse>;
 }
 
-export { BedrockProvider } from './bedrock.js';
+export { BedrockProvider, DEFAULT_MODEL_ID } from './bedrock.js';
 export { RecordingProvider, type RecordingMode } from './recording.js';
 export { MockProvider } from './mock.js';

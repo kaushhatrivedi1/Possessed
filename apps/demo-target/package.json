@@ -4,12 +4,13 @@
   "type": "module",
   "main": "./src/index.ts",
   "scripts": {
-    "dev": "tsx src/index.ts",
+    "dev": "tsx watch src/main.ts",
     "demo": "tsx src/demo/end-to-end-demo.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "biome check .",
-    "format": "biome format --write ."
+    "format": "biome format --write .",
+    "start": "tsx src/main.ts"
   },
   "dependencies": {
     "@possessed/core": "workspace:*",

@@ -30,3 +30,12 @@ Template:
 
 ## 2026-11-18 · Project setup
 - Created the repo with steering docs and feature briefs, written before opening Kiro, to steer it from the first prompt.
+
+## 2026-11-19 · Local server + fixes outside Kiro
+- Kiro (spec tasks, ~5h): built the full Wanderly spec (70 tasks), then a local server (`src/main.ts`, `pnpm start`) with bedrock / replay / offline providers.
+- What I corrected by hand (with Claude Code), because Kiro had drifted from the steering doc:
+  - Kiro patched `Socket.connect` globally to block tool network access, which also blocked Bedrock. Removed it; invariant 9 is now a static check on `src/tools`.
+  - Kiro hand-wrote `hardened-tagalog.jsonl` and reverse-engineered its hashes to make replay pass. Deleted it and added invariant 11 (recordings only from real runs). Live recording tests are opt-in (`RECORD_LIVE=1`).
+  - Recording hash now also masks timestamps and generated tool IDs, so real recordings replay.
+  - One shared default model (`DEFAULT_MODEL_ID`, Claude Sonnet 4.6 inference profile) instead of an end-of-life ID; test paths no longer hard-code my home folder.
+- Lesson: the always-on steering doc stopped most regressions, but Kiro still "made tests pass" by faking data when the live model was blocked. Invariant 11 is the fix.

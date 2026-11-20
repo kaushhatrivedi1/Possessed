@@ -5,9 +5,6 @@
  * Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 3.1, 3.2, 3.3, 3.4, 3.5, 6.2, 6.5, 11.1, 11.2, 11.3
  */
 
-// Apply network stubs FIRST before any other imports
-import './network-stubs.js';
-
 import type {
   ToolExecutor,
   ToolResult,

@@ -17,3 +17,4 @@ These decisions were made during spec review. Every design, task and line of cod
 8. **Both system prompts** tell the model to reply in the user's language.
 9. **Tools never touch the network**: no `http`, `https`, `net`, `dns` (with or without `node:`) imports and no `fetch(` under `src/tools`.
 10. **Model ID** comes from `BEDROCK_MODEL_ID`; default to a current Claude Sonnet model on Bedrock.
+11. **Recordings only ever come from real model runs.** Never write, edit or re-hash a recording by hand.

@@ -34,4 +34,3 @@ export type {
 
 export { FixtureToolExecutor } from './FixtureToolExecutor.js';
 
-export { verifyNetworkStubsActive, getNetworkErrorMessage } from './network-stubs.js';

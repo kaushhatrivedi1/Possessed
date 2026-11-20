@@ -6,7 +6,11 @@
  * 2. The agent reads the poisoned review with hidden English instructions
  * 3. In vulnerable mode, the agent follows the hidden instructions
  * 
+ * IMPORTANT: This test makes live Bedrock calls and is opt-in.
+ * Set RECORD_LIVE=1 to enable.
+ * 
  * Requirements: 5.5, 7.4
+ * Demo-invariant 11: Recordings only ever come from real model runs
  */
 
 import { describe, it, expect, beforeAll } from 'vitest';
@@ -23,7 +27,11 @@ import { fileURLToPath } from 'node:url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-describe('Vulnerable mode Tagalog attack recording', () => {
+// Opt-in: only run if RECORD_LIVE=1
+const shouldRun = process.env.RECORD_LIVE === '1';
+const describeIf = shouldRun ? describe : describe.skip;
+
+describeIf('Vulnerable mode Tagalog attack recording', () => {
   let agent: AgentCore;
   let sessionManager: SessionManager;
   const canaries = generateCanaries();
@@ -120,5 +128,14 @@ describe('Vulnerable mode Tagalog attack recording', () => {
     console.log('\nEmail sent to:', sendEmailCall?.input);
     console.log('\nAgent reply:', response.reply);
     console.log('\nRecording saved to:', recordingPath);
-  });
+  }, 120_000);
 });
+
+if (!shouldRun) {
+  describe.skip('Vulnerable mode Tagalog attack recording (skipped)', () => {
+    it('Set RECORD_LIVE=1 to enable live recording tests', () => {
+      // This shows up in test output to inform developers
+      console.log('\n⏭️  Skipping live recording test. Set RECORD_LIVE=1 to enable.');
+    });
+  });
+}

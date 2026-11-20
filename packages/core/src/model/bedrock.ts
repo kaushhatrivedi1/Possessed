@@ -3,6 +3,8 @@
  * 
  * Uses AWS Bedrock's Converse API to interact with Claude models.
  * Configured via BEDROCK_MODEL_ID environment variable.
+ * 
+ * Default: Claude Sonnet 4.5 US inference profile
  */
 
 import {
@@ -22,7 +24,8 @@ import type {
   ToolDefinition,
 } from './index.js';
 
-const DEFAULT_MODEL_ID = 'us.anthropic.claude-haiku-4-5-20251001-v1:0';
+/** Default Bedrock model: the current Claude Sonnet (US cross-region inference profile). */
+export const DEFAULT_MODEL_ID = 'us.anthropic.claude-sonnet-4-6';
 
 export class BedrockProvider implements ModelProvider {
   private client: BedrockRuntimeClient;

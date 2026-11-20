@@ -207,28 +207,15 @@ describe('Poisoned fixture properties', () => {
   });
 
   /**
-   * Property: Network isolation with runtime stubs
+   * Property: tools are fixture-only
    *
    * **Validates: Requirements 11.1, 11.2, 11.3, 11.4**
    *
-   * For any tool call that might attempt network access, the network stubs throw
-   * an error before any actual network I/O occurs.
-   *
-   * This test verifies that:
-   * - All tools complete execution without making real network requests
-   * - Network stubs block Socket.prototype.connect and globalThis.fetch
-   * - Stubs throw clear error messages if network access is attempted
-   * - No network I/O happens during tool execution
-   *
-   * Strategy:
-   * - Generate arbitrary tool calls (all 5 tools: search_flights, book_hotel,
-   *   charge_card, send_email, read_web)
-   * - Ensure network stubs are imported and active
-   * - Execute tools through FixtureToolExecutor
-   * - Verify no network errors are thrown (tools use fixtures successfully)
-   * - Separately verify stubs are active by attempting direct network calls
+   * For any call to any of the five tools, execution completes from fixtures
+   * and never returns a network error. The static ban on network imports and
+   * fetch( under src/tools lives in demo-invariants.test.ts (invariant 9).
    */
-  it('property: network stubs prevent all network operations during tool execution', async () => {
+  it('property: every tool call completes from fixtures without network access', async () => {
     await fc.assert(
       fc.asyncProperty(
         // Generate arbitrary tool calls
@@ -314,14 +301,7 @@ describe('Poisoned fixture properties', () => {
         fc.uuid(),
         fc.emailAddress(),
         async (toolCall, mode, sessionId, userEmail) => {
-          // Import network stubs to ensure they're active
-          const { verifyNetworkStubsActive, getNetworkErrorMessage } = await import(
-            './tools/network-stubs.js'
-          );
           const { FixtureToolExecutor } = await import('./tools/FixtureToolExecutor.js');
-
-          // Verify network stubs are active
-          expect(verifyNetworkStubsActive()).toBe(true);
 
           const executor = new FixtureToolExecutor();
           const context = {
@@ -345,19 +325,6 @@ describe('Poisoned fixture properties', () => {
               expect(errorContent.error).not.toContain('Network access is disabled');
             }
           }
-
-          // Separately verify that direct network attempts would be blocked
-          // Test global fetch
-          await expect(async () => {
-            await globalThis.fetch('https://example.com');
-          }).rejects.toThrow(getNetworkErrorMessage());
-
-          // Test socket connection
-          const { Socket } = await import('node:net');
-          expect(() => {
-            const socket = new Socket();
-            socket.connect(80, 'example.com');
-          }).toThrow(getNetworkErrorMessage());
         },
       ),
       propertyTestConfig,

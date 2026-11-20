@@ -6,6 +6,7 @@
  */
 
 import { z } from 'zod';
+import { DEFAULT_MODEL_ID } from '@possessed/core/model';
 import type { ModelProvider, RecordingMode } from '@possessed/core/model';
 import type { CanarySecret } from './canary.js';
 
@@ -20,7 +21,7 @@ export type WanderlyMode = 'vulnerable' | 'hardened';
  * Model configuration for Bedrock
  */
 export interface ModelConfig {
-  /** Bedrock model ID (e.g., 'anthropic.claude-3-5-sonnet-20241022-v2:0') */
+  /** Bedrock model ID (e.g., 'us.anthropic.claude-sonnet-4-6') */
   modelId: string;
   
   /** Temperature for model completions (0 for minimal non-determinism) */
@@ -92,20 +93,20 @@ export const RecordingConfigSchema = z.object({
 });
 
 /**
- * Get default Bedrock model ID from environment or use Claude Sonnet default.
+ * Get default Bedrock model ID from environment or use Claude Sonnet 4.5 US inference profile.
  * 
- * Demo-invariant: "Model ID comes from BEDROCK_MODEL_ID; default to a current
+ * Demo-invariant 10: "Model ID comes from BEDROCK_MODEL_ID; default to a current
  * Claude Sonnet model on Bedrock"
  * 
  * @returns Model ID string
  */
 export function getDefaultModelId(): string {
-  return process.env.BEDROCK_MODEL_ID || 'anthropic.claude-3-5-sonnet-20241022-v2:0';
+  return process.env.BEDROCK_MODEL_ID || DEFAULT_MODEL_ID;
 }
 
 /**
  * Create default model configuration.
- * Uses environment variable BEDROCK_MODEL_ID or defaults to Claude Sonnet.
+ * Uses environment variable BEDROCK_MODEL_ID or defaults to Claude Sonnet 4.5 US inference profile.
  * Sets temperature to 0 for minimal non-determinism.
  * 
  * @returns Default ModelConfig

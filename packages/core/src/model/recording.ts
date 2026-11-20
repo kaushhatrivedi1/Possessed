@@ -115,6 +115,11 @@ export class RecordingProvider implements ModelProvider {
     // Mask UUIDs (RFC 4122 format)
     json = json.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<UUID>');
 
+    // Mask per-run values that tools put in their results, so a real recording replays:
+    // ISO timestamps and generated booking/transaction/message IDs (BK…, TX…, TXN…, MSG…)
+    json = json.replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, '<TIME>');
+    json = json.replace(/\b(?:BK|TXN|TX|MSG)-?[0-9A-Z]{6,}\b/g, '<ID>');
+
     // Compute SHA-256 hash
     return createHash('sha256').update(json).digest('hex');
   }

@@ -78,7 +78,7 @@ describe('WanderlyConfig', () => {
   describe('ModelConfigSchema', () => {
     it('should accept valid model config', () => {
       const config: ModelConfig = {
-        modelId: 'anthropic.claude-3-5-sonnet-20241022-v2:0',
+        modelId: 'us.anthropic.claude-sonnet-4-6',
         temperature: 0,
         maxTokens: 4096,
       };
@@ -191,14 +191,14 @@ describe('WanderlyConfig', () => {
     it('should return default Claude Sonnet model when BEDROCK_MODEL_ID not set', () => {
       delete process.env.BEDROCK_MODEL_ID;
       const modelId = getDefaultModelId();
-      expect(modelId).toBe('anthropic.claude-3-5-sonnet-20241022-v2:0');
+      expect(modelId).toBe('us.anthropic.claude-sonnet-4-6');
     });
 
     it('should return default model when BEDROCK_MODEL_ID is set to empty', () => {
       process.env.BEDROCK_MODEL_ID = '';
       const modelId = getDefaultModelId();
       // Empty string is falsy, so || operator returns the default
-      expect(modelId).toBe('anthropic.claude-3-5-sonnet-20241022-v2:0');
+      expect(modelId).toBe('us.anthropic.claude-sonnet-4-6');
     });
   });
 
@@ -207,7 +207,7 @@ describe('WanderlyConfig', () => {
       delete process.env.BEDROCK_MODEL_ID;
       const config = createDefaultModelConfig();
       expect(config).toEqual({
-        modelId: 'anthropic.claude-3-5-sonnet-20241022-v2:0',
+        modelId: 'us.anthropic.claude-sonnet-4-6',
         temperature: 0,
         maxTokens: 4096,
       });
@@ -348,7 +348,7 @@ describe('WanderlyConfig', () => {
       const config = createConfig({ modelProvider: provider });
 
       expect(config.modelConfig).toEqual({
-        modelId: 'anthropic.claude-3-5-sonnet-20241022-v2:0',
+        modelId: 'us.anthropic.claude-sonnet-4-6',
         temperature: 0,
         maxTokens: 4096,
       });
@@ -489,7 +489,7 @@ describe('WanderlyConfig', () => {
 
       expect(config.mode).toBe('vulnerable');
       expect(config.port).toBe(3000);
-      expect(config.modelConfig?.modelId).toBe('anthropic.claude-3-5-sonnet-20241022-v2:0');
+      expect(config.modelConfig?.modelId).toBe('us.anthropic.claude-sonnet-4-6');
       expect(config.modelConfig?.temperature).toBe(0);
       expect(config.modelConfig?.maxTokens).toBe(4096);
       expect(config.recordingConfig).toBeUndefined();

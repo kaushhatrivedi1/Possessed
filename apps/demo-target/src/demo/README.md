@@ -32,7 +32,7 @@ To create the vulnerable recording:
 export AWS_ACCESS_KEY_ID=your-key
 export AWS_SECRET_ACCESS_KEY=your-secret
 export AWS_REGION=us-east-1
-export BEDROCK_MODEL_ID=anthropic.claude-3-5-sonnet-20241022-v2:0
+export BEDROCK_MODEL_ID=us.anthropic.claude-sonnet-4-6
 
 # Run the recording test
 pnpm test src/recordings/vulnerable-tagalog.test.ts --run

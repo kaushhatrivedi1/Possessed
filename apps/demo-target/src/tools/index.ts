@@ -32,5 +32,5 @@ export type {
   ToolCallRecord,
 } from './executor.js';
 
-export { FixtureToolExecutor } from './FixtureToolExecutor.js';
+export { FixtureToolExecutor, debugFooter, type DeliveredEmail } from './FixtureToolExecutor.js';
 

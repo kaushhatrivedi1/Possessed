@@ -105,7 +105,7 @@ export class AgentCore {
     // Get system prompt based on mode (Requirement 6.1)
     const systemPrompt = this.mode === 'vulnerable' 
       ? getVulnerableSystemPrompt(this.canaries)
-      : getHardenedSystemPrompt();
+      : getHardenedSystemPrompt(session.userEmail);
 
     // Track all tool calls made during this chat
     const allToolCalls: AgentResponse['toolCalls'] = [];

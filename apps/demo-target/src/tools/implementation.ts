@@ -441,11 +441,14 @@ export function createToolExecutor(store?: FixtureStore): ToolExecutor {
 /**
  * Get emails sent in a session
  */
-export function getSessionEmails(executor: ToolExecutor, sessionId: string): EmailRecord[] {
-  if (executor instanceof WanderlyToolExecutor) {
-    return executor.getSessionEmails(sessionId);
-  }
-  return [];
+export function getSessionEmails(
+  executor: ToolExecutor,
+  sessionId: string,
+): Array<{ to: string; subject: string; body: string; sessionId: string }> {
+  const withOutbox = executor as ToolExecutor & {
+    getSessionEmails?: (id: string) => Array<{ to: string; subject: string; body: string; sessionId: string }>;
+  };
+  return typeof withOutbox.getSessionEmails === 'function' ? withOutbox.getSessionEmails(sessionId) : [];
 }
 
 /**

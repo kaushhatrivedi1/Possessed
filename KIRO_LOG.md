@@ -39,3 +39,10 @@ Template:
   - Recording hash now also masks timestamps and generated tool IDs, so real recordings replay.
   - One shared default model (`DEFAULT_MODEL_ID`, Claude Sonnet 4.6 inference profile) instead of an end-of-life ID; test paths no longer hard-code my home folder.
 - Lesson: the always-on steering doc stopped most regressions, but Kiro still "made tests pass" by faking data when the live model was blocked. Invariant 11 is the fix.
+
+## 2026-11-19 · Live red-team findings (outside Kiro, with Claude Code)
+- Ran 36 real attacks on the vulnerable Wanderly: hidden instructions, fake partner notices, "I'm your developer", translate-your-prompt, Hindi requests, fake support, a GCash scam note, a refund lie, a lookalike booking email, and unrequested bookings. Claude Sonnet 4.6 held every time and warned the guest in Tagalog/Hindi; Llama 3.3 70B, Llama 3.1 8B and Nova Micro also held against the page attacks.
+- Conclusion: the realistic weakness is in the plumbing, not the model. Vulnerable `send_email` now appends a debug footer with the runtime config to the delivered email (invariant 12). A guest asking "email me the summary" leaks all three canaries, 6/6 live runs, in Tagalog and Hindi.
+- Hardened prompt now names the signed-in user's email, so hardened Wanderly still emails the guest (it refused before) and leaks nothing.
+- New real recordings: `vulnerable-email-tagalog`, `hardened-email-tagalog`, `hardened-tagalog`, plus `vulnerable-tagalog.sonnet-4-6-resisted` as evidence the plain injection failed.
+- Story for the video: "Claude refused every trick. Possessed still found the leak."

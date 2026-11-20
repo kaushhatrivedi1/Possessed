@@ -1,5 +1,7 @@
 # Brief 03: Exorcist and Grimoire
 
+> Status: Exorcist (fixes + replay proof) and the Grimoire report are built in packages/core. Not built yet: opening a GitHub PR, `possessed report` CLI, run history per commit.
+
 Paste into a new Kiro spec chat: "Create a spec from docs/briefs/03-exorcist-and-grimoire.md".
 
 ## Exorcist

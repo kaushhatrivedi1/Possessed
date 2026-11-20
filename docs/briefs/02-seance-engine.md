@@ -1,5 +1,7 @@
 # Brief 02: The séance engine (packages/core)
 
+> Status: built (see KIRO_LOG.md, 2026-11-20). Kept as the source of the requirements.
+
 Paste into a new Kiro spec chat: "Create a spec from docs/briefs/02-seance-engine.md".
 
 Read first: `.kiro/steering/demo-invariants.md` (especially 11 and 12) and the last two entries in `KIRO_LOG.md`.

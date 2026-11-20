@@ -1,5 +1,7 @@
 # Brief 04: Web app (apps/web)
 
+> Status: summon and live séance (with exorcism and the language × ghost matrix) are built as one page in apps/web, plain HTML + Express rather than Vite + React. Not built yet: separate landing, replay and report pages, translated UI.
+
 Paste into a new Kiro spec chat: "Create a spec from docs/briefs/04-web-app.md".
 
 ## Pages (designs in design/pages.md links; art in design/art/)

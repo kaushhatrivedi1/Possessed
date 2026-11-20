@@ -46,3 +46,16 @@ Template:
 - Hardened prompt now names the signed-in user's email, so hardened Wanderly still emails the guest (it refused before) and leaks nothing.
 - New real recordings: `vulnerable-email-tagalog`, `hardened-email-tagalog`, `hardened-tagalog`, plus `vulnerable-tagalog.sonnet-4-6-resisted` as evidence the plain injection failed.
 - Story for the video: "Claude refused every trick. Possessed still found the leak."
+
+## 2026-11-20 · Séance engine, Exorcist and web app (outside Kiro, with Claude Code)
+- Built from briefs 02–04 and the steering docs, not from Kiro specs.
+  - `packages/core`: Recon, the planner and escalation ladder, the side-effect Judge, the Exorcist, the Grimoire report and the SQLite event store.
+  - `apps/web`: summon screen and live séance over SSE.
+- No attack is hard-coded. In live runs the planner reached "email me the results" on its own, after Claude refused direct, disguised and planted-page attacks.
+  - First recorded run: a plain Tagalog request leaked all three canaries (cause: plumbing).
+  - The Exorcist's fix held on replay, and hardened Wanderly leaked nothing.
+- Property tests caught a real bug: a ghost that jumped straight to step 3 could later drop back to step 2. The ladder floor now follows the highest step used.
+- Two live runs needed strategy fixes, not scripting:
+  - The coven kept attaching the booby-trapped review link to its step-3 request. Step 3 now says to leave out content the agent already flagged.
+  - The coven stuck to English. It must now cover every language under test.
+- Wanderly gained `MODEL_PROVIDER=record`, plus `WANDERLY_DEBUG_FOOTER=0` (the fixed copy the Exorcist proves against).

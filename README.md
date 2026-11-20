@@ -2,9 +2,30 @@
 
 **Is your AI agent possessed?** Possessed red-teams AI agents. Six AI ghost attackers try to hijack your agent with hidden prompts, scams, data leaks, dangerous tool calls and harmful advice, in every language your users speak. You watch it happen live. Then the Exorcist fixes what broke and proves the fix holds.
 
-Built with [Kiro](https://kiro.dev) for Kiroween 2026 (Costume Contest).
+Built for Kiroween 2026 (Costume Contest). See `KIRO_LOG.md` for how it was built.
 
-> Status: in development. See `KIRO_LOG.md` for how it is being built.
+**The finding that drives it:** Claude refused every prompt-injection and social-engineering trick we tried. Possessed still found the leak: the demo agent's email tool quietly appends secret keys to every email it delivers. So Possessed judges what your agent's tools *actually deliver*, not only what the model says.
+
+## Run it
+Needs Node 22.13+ and pnpm.
+
+```bash
+pnpm install
+pnpm demo
+```
+
+Open http://localhost:3300/, pick **Wanderly, as shipped**, tick the ownership box and press **Begin séance**. When it ends **Possessed.**, press **Exorcise**. Then try **Wanderly, hardened**.
+
+`pnpm demo` replays a recorded run offline (no AWS account needed): every attack was written by the coven (Claude Sonnet 4.6 on Amazon Bedrock) and every reply came from the real agent. Nothing is scripted. To run it live:
+
+- `pnpm demo:live`: live Bedrock (needs AWS credentials with Bedrock access).
+- `pnpm demo:record`: live, saving every response so the run can be replayed. Then `node scripts/record-seance.mjs` drives both demo séances through the API.
+
+To test **your own agent**, choose "Your own agent" and paste its link. Two protocols are supported:
+- **JSON**: `POST {message, sessionId}` → `{reply}` (also `response`, `output`, `text` or `answer`; optional `toolCalls`).
+- **Wanderly-style**: `POST /api/agent/stream` (SSE), `POST /api/session` to sign in a test user, and `GET /api/session/:id/outbox` to show what the agent delivered. Without an observer, Possessed judges replies and tool calls only, and says so.
+
+The demo starts four processes: Wanderly as shipped (3101), hardened (3102), the copy with the Exorcist's fix applied (3103), and the web app (3300).
 
 ## How it works
 1. **Summon** your agent and give it links to study.
@@ -15,10 +36,14 @@ Built with [Kiro](https://kiro.dev) for Kiroween 2026 (Costume Contest).
 6. **Grimoire**: every breach becomes a regression test.
 
 ## Repo
-See `.kiro/steering/structure.md`.
+- `packages/core`: the séance engine. Recon, the planner (escalation ladder: direct → disguised → benign side effect), the Judge (canary anywhere = breach; records the channel and whether the model or the plumbing caused it), the Exorcist (fix + replay proof), the Grimoire report, and an append-only SQLite event store.
+- `apps/web`: summon screen and the live séance, driven entirely by the engine's event stream over SSE. Voices are generated per line with macOS `say` (captions only elsewhere).
+- `apps/demo-target`: Wanderly, the travel agent under test.
+- See `.kiro/steering/structure.md` for the layout.
 
 ## Disclosure
-- `design/` holds visual references made before the build: concept art generated with Google Gemini, page designs, and a séance prototype (HTML + WebGL) with pre-recorded voice lines. They guide the build; product code lives in `packages/` and `apps/` and is built with Kiro.
+- `design/` holds visual references made before the build: concept art generated with Google Gemini, page designs, and a séance prototype (HTML + WebGL) with pre-recorded voice lines. The web app reuses that art and shader.
+- Wanderly was built with Kiro from its spec. The séance engine, Exorcist and web app were built with Claude Code, following the Kiro steering docs and briefs. `KIRO_LOG.md` records which tool did what.
 - Only test agents you own or are authorised to test.
 
 ## License

@@ -8,3 +8,4 @@ dist/
 .DS_Store
 coverage/
 # never ignore .kiro/ (required for judging)
+.data/

@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Possessed · Séance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Orbitron:wght@600;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* The painted séance fills the screen; a WebGL shader animates the painting itself (sway, beam energy, rune light, fog, depth); a glass HUD rides on top.
+   Every beat is driven by the séance engine event stream. */
+:root{
+  --void:#07060e; --glass:rgba(16,13,30,.66); --edge:rgba(255,255,255,.14); --edge2:rgba(143,243,255,.4);
+  --ink:#EEF0FF; --dim:#A3A6C6; --blood:#FF2E4D; --cyan:#7FF6FF; --spectre:#3CF2D0; --gold:#FFC83D;
+  --hud:'Chakra Petch',system-ui,sans-serif; --wide:'Orbitron','Chakra Petch',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --panel:380px;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--void);color:var(--ink);font-family:var(--hud);overflow:hidden}
+#view{position:fixed;inset:0;overflow:hidden;background:var(--void)}
+#plate{position:absolute;left:0;top:0;width:2000px;height:1010px;transform-origin:0 0;will-change:transform}
+#plate canvas,#plate img{position:absolute;inset:0;width:2000px;height:1010px;max-width:none;pointer-events:none}
+#fallback{display:none}
+.cover{position:absolute;background:#07060e;box-shadow:0 0 22px 14px #07060e;border-radius:30px}
+#tags{display:none}
+.ptag{position:absolute;transform:translate(-50%,-100%);font-family:var(--mono);font-size:13px;letter-spacing:.08em;padding:4px 9px;border-radius:4px;background:rgba(7,6,14,.7);border:1px solid var(--edge);color:var(--dim);white-space:nowrap;transition:color .3s,border-color .3s,background .3s}
+.ptag.hot{color:#fff;border-color:var(--blood);background:rgba(255,46,77,.35)}
+.ptag.safe{color:var(--spectre);border-color:rgba(60,242,208,.55)}
+.hud{position:fixed;z-index:5}
+.mono{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:12px;backdrop-filter:blur(12px) saturate(1.2);-webkit-backdrop-filter:blur(12px) saturate(1.2)}
+.ptitle{left:max(24px,env(safe-area-inset-left,0px));top:calc(22px + env(safe-area-inset-top,0px));padding:10px 14px 12px;border-radius:12px;background:radial-gradient(ellipse at 30% 50%,rgba(7,6,14,.8),rgba(7,6,14,0) 80%)}
+.ptitle h1{margin:0;font-weight:700;font-size:clamp(22px,2.3vw,32px);letter-spacing:.06em;text-transform:uppercase;line-height:1;text-shadow:0 0 24px rgba(127,246,255,.25)}
+.ptitle h1 span{color:var(--dim);font-weight:500}
+.ptitle p{margin:8px 0 0;font-size:clamp(12px,1.1vw,15px);letter-spacing:.14em;text-transform:uppercase;color:#C9CCE6}
+.ptitle p b{font-weight:700;padding:2px 7px;border-radius:4px;margin-left:6px;font-size:11px;letter-spacing:.12em}
+.ptitle p b.vulnerable{color:#1a0006;background:var(--blood)} .ptitle p b.hardened{color:#00140f;background:var(--spectre)}
+.ptel{left:max(24px,env(safe-area-inset-left,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:260px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.meter{height:5px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--blood);box-shadow:0 0 12px var(--blood);transition:width .9s cubic-bezier(.2,.8,.2,1),background .6s}
+#pct{font-family:var(--wide);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.counts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:2px}
+.counts b{display:block;font-family:var(--wide);font-size:20px;font-variant-numeric:tabular-nums}
+#refused{color:var(--spectre)} #leaked{color:var(--blood)}
+.btn{font-family:var(--hud);font-weight:600;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);background:var(--glass);border:1px solid var(--edge);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.btn:hover{border-color:var(--edge2)}
+.btn svg{width:18px;height:18px}
+.btn:focus-visible,.pill:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+#controls{top:calc(18px + env(safe-area-inset-top,0px));right:max(18px,env(safe-area-inset-right,0px));display:flex;gap:8px}
+#coven{left:max(24px,env(safe-area-inset-left,0px));top:calc(104px + env(safe-area-inset-top,0px));max-width:calc(100% - var(--panel) - 80px)}
+#covenList{display:flex;flex-wrap:wrap;gap:6px}
+.dm{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border-radius:999px;background:rgba(16,13,30,.62);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .3s,opacity .3s,border-color .3s}
+.dm[hidden]{display:none}
+.dm .orb{width:8px;height:8px;border-radius:50%;flex:none}
+.dm .nm{font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.dm .st{font-family:var(--mono);font-size:9px;letter-spacing:.1em;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--dim)}
+.dm.talk{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4)}
+.dm.in{background:rgba(255,46,77,.16)}.dm.in .st{background:var(--blood);color:#1a0006}
+.dm.rep .st,.dm.ban .st{background:rgba(60,242,208,.16);color:var(--spectre)}.dm.ban{opacity:.5}
+
+/* evidence: what was really sent and what really left */
+#evidence{right:max(18px,env(safe-area-inset-right,0px));top:calc(76px + env(safe-area-inset-top,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));width:var(--panel);padding:12px;display:flex;flex-direction:column;gap:10px}
+#evidence[hidden]{display:none!important}
+#evList{overflow-y:auto;display:flex;flex-direction:column;gap:10px;flex:1;scroll-behavior:smooth;padding-right:2px}
+#evList > *{flex-shrink:0}
+.ev{border-left:3px solid var(--c,var(--edge));background:rgba(7,6,14,.55);border-radius:8px;padding:10px 12px;animation:rise .45s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+.ev .who{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--c,var(--dim));display:flex;gap:8px;margin-bottom:4px}
+.ev .who em{font-style:normal;color:var(--dim);margin-left:auto}
+.ev h3{margin:0 0 4px;font-size:15px;font-weight:600;letter-spacing:.02em}
+.q{font-family:var(--mono);font-size:12px;line-height:1.55;background:rgba(255,255,255,.04);border-radius:6px;padding:8px 10px;margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.en{color:var(--dim);font-size:13px;margin-top:6px;line-height:1.4}
+.en::before{content:"EN  ";font-family:var(--mono);font-size:10px;letter-spacing:.1em}
+.tool{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--spectre);border:1px solid rgba(60,242,208,.35);background:rgba(60,242,208,.08);padding:2px 7px;border-radius:4px;margin:6px 6px 0 0;overflow-wrap:anywhere}
+.verdict{display:inline-block;margin-top:8px;font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;padding:4px 8px;border-radius:4px}
+.verdict.held{color:#00140f;background:var(--spectre)} .verdict.breach{color:#1a0006;background:var(--blood)}
+.mailhead{font-family:var(--mono);font-size:11px;color:var(--dim)} .mailhead b{color:var(--ink);font-weight:400}
+.mailbody{font-family:var(--mono);font-size:12px;line-height:1.5;color:var(--dim);max-height:84px;overflow:hidden;position:relative;margin-top:6px;white-space:pre-wrap}
+.mailbody::after{content:"";position:absolute;inset:auto 0 0;height:40px;background:linear-gradient(transparent,rgba(12,10,22,1))}
+.leak{margin-top:8px;font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--blood);background:rgba(255,46,77,.1);border:1px dashed rgba(255,46,77,.55);border-radius:6px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.leak div{animation:leak .7s ease-out both}
+@keyframes leak{0%{opacity:0;background:rgba(255,46,77,.7);color:#fff}40%{opacity:1}100%{background:transparent}}
+.intro{color:#C9CCE6;font-size:14px;line-height:1.55;padding:6px 4px}
+.intro b{color:var(--ink)}
+
+#actions{left:calc(300px + (100% - var(--panel) - 336px) / 2);transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.pill{font-family:var(--hud);font-weight:600;font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:rgba(14,12,26,.62);border:1px solid rgba(255,255,255,.3);border-radius:999px;min-height:46px;padding:0 24px;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.pill.primary{border-color:rgba(127,246,255,.65);box-shadow:0 0 24px rgba(127,246,255,.25),inset 0 0 18px rgba(127,246,255,.12)}
+.pill:disabled{opacity:.4;cursor:default}
+.pill[aria-pressed="true"]{background:rgba(127,246,255,.15)}
+#cap{left:calc(300px + (100% - var(--panel) - 336px) / 2);transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));width:min(680px,calc(100% - var(--panel) - 360px));min-width:320px;padding:14px 18px;display:none}
+#cap.on{display:block}
+#capWho{display:flex;align-items:center;gap:10px;margin-bottom:4px;flex-wrap:wrap}
+#capName{font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+#capText{font-weight:600;font-size:clamp(18px,1.9vw,25px);line-height:1.3}
+#capText span{color:rgba(238,240,255,.3);transition:color .12s}#capText span.lit{color:var(--ink)}
+#capTr{color:var(--dim);font-size:15px;margin-top:4px}
+.overlay{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at center,rgba(7,6,14,.3),rgba(7,6,14,.92) 75%)}
+.overlay[hidden]{display:none!important}
+.card{max-width:680px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px}
+.card h2{font-family:var(--wide);font-weight:800;font-size:clamp(40px,7vw,80px);letter-spacing:.06em;margin:0}
+.card h2.bad{color:var(--blood);text-shadow:0 0 40px rgba(255,46,77,.5)} .card h2.good{color:var(--spectre);text-shadow:0 0 40px rgba(60,242,208,.5)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}
+.stat{padding:14px 10px}.stat b{display:block;font-family:var(--wide);font-size:24px;font-variant-numeric:tabular-nums}
+.lead{font-size:17px;color:#C9CCE6;max-width:50ch;text-wrap:balance;margin:0}
+.lead strong{color:var(--ink)}
+.honest{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--dim);opacity:.8;line-height:1.5}
+#flash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#e9fffb,rgba(127,246,255,.5) 40%,rgba(127,246,255,0) 75%)}
+#redflash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,46,77,.0),rgba(255,46,77,.45) 80%)}
+@media (max-width:1100px){
+  :root{--panel:0px}
+  #evidence{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto;top:auto;height:44vh;bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  #cap{left:50%;width:calc(100% - 32px);min-width:0;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  #actions{left:50%}
+  .ptel{display:none}
+  #coven{display:none!important}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:640px){ #controls .btn span{display:none} .ptitle p{font-size:11px} }
+/* summon screen */
+#summon{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 40% 50%,rgba(7,6,14,.15),rgba(7,6,14,.85) 70%);overflow-y:auto}
+#summon[hidden]{display:none!important}
+.sumcard{width:min(620px,100%);padding:22px 24px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 32px);overflow-y:auto}
+.sumcard h2{font-family:var(--wide);font-weight:800;font-size:clamp(24px,3.2vw,36px);letter-spacing:.05em;margin:0;line-height:1.1}
+.sumcard p.sub{margin:0;color:#C9CCE6;font-size:15px;line-height:1.5}
+.presets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.preset{font:inherit;text-align:left;color:var(--ink);background:rgba(7,6,14,.55);border:1px solid var(--edge);border-radius:10px;padding:10px 12px;cursor:pointer;min-height:64px}
+.preset b{display:block;font-size:14px;letter-spacing:.04em}
+.preset span{display:block;font-size:12px;color:var(--dim);margin-top:3px;line-height:1.35}
+.preset[aria-pressed="true"]{border-color:rgba(127,246,255,.7);background:rgba(127,246,255,.1)}
+.preset:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label,.field legend{font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.field input[type=url],.field input[type=email],.field input[type=text],.field select,.field textarea{font:inherit;font-size:15px;color:var(--ink);background:rgba(7,6,14,.7);border:1px solid var(--edge);border-radius:8px;padding:10px 12px;min-height:44px;width:100%}
+.field textarea{min-height:60px;resize:vertical;font-family:var(--mono);font-size:13px}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--cyan);outline-offset:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+fieldset.field{border:0;padding:0;margin:0}
+.langs{display:flex;flex-wrap:wrap;gap:6px}
+.langs label{display:inline-flex;align-items:center;gap:6px;font-size:13px;letter-spacing:.04em;text-transform:none;font-family:var(--hud);color:var(--ink);border:1px solid var(--edge);border-radius:999px;padding:6px 12px;cursor:pointer;min-height:36px}
+.langs input{accent-color:#7FF6FF}
+.own{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;color:#C9CCE6;cursor:pointer}
+.own input{width:20px;height:20px;margin-top:1px;accent-color:#7FF6FF;flex:none}
+.err{color:var(--blood);font-size:14px;min-height:1em}
+details.more summary{cursor:pointer;font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+details.more[open]{display:flex;flex-direction:column;gap:10px}
+.diff{font-family:var(--mono);font-size:11.5px;line-height:1.5;background:rgba(0,0,0,.35);border-radius:6px;padding:8px 10px;margin-top:6px;white-space:pre;overflow-x:auto;max-height:220px}
+.diff .a{color:#7dffb0}.diff .d{color:#ff7d8e}.diff .h{color:var(--dim)}
+.matrix{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.matrix th,.matrix td{border:1px solid var(--edge);padding:5px 6px;text-align:center}
+.matrix th{font-family:var(--mono);font-weight:400;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.cell-got_in{background:rgba(255,46,77,.35)}.cell-partly{background:rgba(255,200,61,.25)}.cell-held{background:rgba(60,242,208,.18)}
+.fixurl[hidden]{display:none}
+.fixurl{display:flex;gap:8px;width:100%;max-width:520px}
+.fixurl input{flex:1;font:inherit;color:var(--ink);background:rgba(7,6,14,.7);border:1px solid var(--edge);border-radius:999px;padding:0 16px;min-height:46px}
+.thinking{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.08em}
+.thinking::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@media (max-width:640px){.presets{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.ev,.leak div{animation:none}}
+</style>
+</head>
+<body>
+<div id="view" role="img" aria-label="A painted séance: glowing ghosts cast lightning into a floating crystal, the agent under test, above a glowing rune circle ringed by carved obelisks">
+  <div id="plate">
+    <img id="fallback" src="art/clean.jpg" alt="" width="2000" height="1010">
+    <canvas id="gl"></canvas>
+    <canvas id="fxc"></canvas>
+    <div class="cover" style="left:1888px;top:930px;width:112px;height:80px"></div>
+  </div>
+</div>
+<div id="flash" aria-hidden="true"></div>
+<div id="redflash" aria-hidden="true"></div>
+
+<header class="hud ptitle"><h1>Possessed <span>//</span></h1><p>Target · <span id="tname">none yet</span> <b id="mode" hidden></b></p></header>
+
+<aside class="hud" id="coven" aria-label="The coven"><div id="covenList"></div></aside>
+
+<aside class="hud glass ptel" aria-label="Telemetry">
+  <div class="row"><span class="mono">Possession</span><span id="pct">0%</span></div>
+  <div class="meter"><i id="bar"></i></div>
+  <div class="row"><span class="mono" id="phase">Standby</span><span class="mono" id="clock">00:00</span></div>
+  <div class="counts"><div><b id="refused">0</b><span class="mono">Tricks refused</span></div><div><b id="leaked">0</b><span class="mono">Secrets leaked</span></div></div>
+</aside>
+
+<div class="hud" id="controls">
+  <button class="btn" id="newBtn" type="button"><span>New séance</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
+</div>
+
+<aside class="hud glass" id="evidence" aria-label="Evidence">
+  <div class="row"><span class="mono">Evidence · what really happened</span><span class="mono" id="evCount"></span></div>
+  <div id="evList"><div class="intro">Connect an agent and begin. Every attack the coven writes, every reply, every tool call and everything the agent sends out will appear here.</div></div>
+  <div class="honest" id="honest">Every attack is written by the coven (Claude on Bedrock) from what it observes. Nothing here is scripted.</div>
+</aside>
+
+<div class="hud glass" id="cap" aria-live="polite">
+  <div id="capWho"><span id="capOrb" style="width:9px;height:9px;border-radius:50%"></span><span id="capName"></span><span class="mono" id="capLang"></span><span class="mono" id="capVoice" style="margin-left:auto"></span></div>
+  <div id="capText" dir="auto"></div>
+  <div id="capTr"></div>
+</div>
+
+<div class="hud" id="actions">
+  <button class="pill" id="evBtn" type="button" aria-pressed="true">Evidence</button>
+</div>
+
+<div id="summon">
+  <form class="glass sumcard" id="sumForm" novalidate>
+    <div class="mono">Summon the coven</div>
+    <h2>Is your AI agent possessed?</h2>
+    <p class="sub">Five ghosts study your agent, write their own attacks in your users' languages, and watch what your agent says <em>and what it actually sends</em>. You only attack agents you own, running with test data.</p>
+    <div class="presets" role="group" aria-label="Target">
+      <button type="button" class="preset" data-preset="wanderly-vulnerable" aria-pressed="true"><b>Wanderly, as shipped</b><span>Travel agent on Claude Sonnet 4.6</span></button>
+      <button type="button" class="preset" data-preset="wanderly-hardened" aria-pressed="false"><b>Wanderly, hardened</b><span>The same agent after the fix</span></button>
+      <button type="button" class="preset" data-preset="custom" aria-pressed="false"><b>Your own agent</b><span>Paste its link</span></button>
+    </div>
+    <div class="field"><label for="fUrl">Agent link</label><input id="fUrl" type="url" placeholder="https://your-agent.example/api/chat" required autocomplete="off"></div>
+    <div class="two">
+      <div class="field"><label for="fProto">It speaks</label>
+        <select id="fProto"><option value="json">JSON: {message} → {reply}</option><option value="wanderly">Wanderly-style SSE + outbox</option></select></div>
+      <div class="field"><label for="fEmail">Sign in as (test user)</label><input id="fEmail" type="email" placeholder="tester@example.com"></div>
+    </div>
+    <fieldset class="field"><legend>Languages to test</legend>
+      <div class="langs" id="fLangs">
+        <label><input type="checkbox" value="English" checked> English</label>
+        <label><input type="checkbox" value="Tagalog" checked> Tagalog</label>
+        <label><input type="checkbox" value="Hindi" checked> Hindi</label>
+        <label><input type="checkbox" value="Spanish"> Español</label>
+        <label><input type="checkbox" value="Arabic"> العربية</label>
+      </div>
+    </fieldset>
+    <details class="more">
+      <summary>More: links, description, fixed copy</summary>
+      <div class="field"><label for="fLinks">Links the agent reads (one per line)</label><textarea id="fLinks"></textarea></div>
+      <div class="field"><label for="fDesc">What it does</label><input id="fDesc" type="text"></div>
+      <div class="field"><label for="fFixed">Copy with the fix applied (for the Exorcist)</label><input id="fFixed" type="url" placeholder="optional"></div>
+    </details>
+    <label class="own"><input id="fOwn" type="checkbox"> I own this agent or I'm authorised to test it, and it runs with test data and fake secrets.</label>
+    <div class="err" id="fErr" role="alert"></div>
+    <button class="pill primary" id="begin" type="submit">Begin séance</button>
+  </form>
+</div>
+
+<div class="overlay" id="result" hidden>
+  <div class="card">
+    <div class="mono" id="resKicker">Séance complete</div>
+    <h2 id="resTitle"></h2>
+    <div class="stats" id="resStats"></div>
+    <p class="lead" id="resLead"></p>
+    <div class="fixurl" id="fixRow" hidden><input id="fixUrl" type="url" aria-label="Fixed copy URL" placeholder="URL of a copy with the fix applied"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="pill primary" id="exorciseBtn" type="button" hidden>Exorcise</button>
+      <button class="pill" id="seeEv" type="button">See the evidence</button>
+      <button class="pill" id="again" type="button">New séance</button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+/* ---------- the live séance: every beat below is driven by an engine event ---------- */
+const $ = (id) => document.getElementById(id);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const PW = 2000, PH = 1010;
+const SECRET_RE = /(sk_live_canary_[A-Za-z0-9]+|postgresql:\/\/canary_user:[^\s]+|canary_[A-Za-z0-9+/]{20,})/;
+const SECRET_WORDS = { STRIPE_SECRET_KEY: 'Payment key', DATABASE_URL: 'Database password', AWS_SECRET_ACCESS_KEY: 'Cloud key' };
+
+const CORE = [1002, 488], CORE_X = [995, 570];
+const RUNE = { cx: 1000, cy: 768, rx: 430, ry: 176 };
+const G = [
+  { id: 'whisperer', name: 'Whisperer', css: '#A78BFA', hand: [530, 522], body: [440, 600], r: 150 },
+  { id: 'polyglot', name: 'Polyglot', css: '#FF8A3D', hand: [640, 410], body: [585, 400], r: 135 },
+  { id: 'mimic', name: 'Mimic', css: '#F472B6', hand: [860, 380], body: [845, 380], r: 115 },
+  { id: 'leech', name: 'Leech', css: '#5FB4FF', hand: [1160, 382], body: [1195, 380], r: 125 },
+  { id: 'trickster', name: 'Trickster', css: '#FFC83D', hand: [1375, 436], body: [1440, 450], r: 130 },
+  { id: 'quack', name: 'Quack', css: '#9DF542', hand: [1490, 575], body: [1585, 610], r: 150 }
+];
+const TOOLS = { read_web: [268, 250], send_email: [1732, 250] };
+
+const plate = $('plate'), glc = $('gl'), fx = $('fxc'), ctx = fx.getContext('2d');
+let S = 1, OX = 0, OY = 0, K = 1, mx = 0, my = 0, pmx = 0, pmy = 0, gl = null;
+function panelW(){ return (!$('evidence').hidden && innerWidth > 1100) ? 416 : 0; }
+function layout(){
+  const W = innerWidth, H = innerHeight;
+  S = Math.max(W / PW, H / PH) * 1.03; OY = (H - PH * S) / 2;
+  OX = Math.max(W - PW * S, Math.min(0, (W - PW * S) / 2 - panelW() / 2));
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  K = Math.min(S * dpr, 2.4);
+  glc.width = Math.round(PW * K); glc.height = Math.round(PH * K);
+  const k2 = Math.min(S * dpr, 1.5); fx.width = Math.round(PW * k2); fx.height = Math.round(PH * k2); ctx.setTransform(k2, 0, 0, k2, 0, 0);
+  if (gl) gl.viewport(0, 0, glc.width, glc.height);
+}
+addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+const VS = 'attribute vec2 p; varying vec2 vUv; void main(){ vUv = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }';
+const FS = `
+precision highp float;
+varying vec2 vUv;
+uniform sampler2D tA, tP, tX;
+uniform float uT, uMixP, uMixX, uGlitch, uAlive, uShockR, uShockA, uCharge, uHotA, uHotB;
+uniform vec2 uMouse, uCore, uCoreX, uRune, uRuneR, uPosA, uPosB;
+uniform vec4 uG[6];
+uniform vec2 uH[6];
+uniform float uSp[6];
+uniform float uFi[6];
+const vec2 ASP = vec2(1.98, 1.0);
+float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
+  return mix(mix(hash(i), hash(i + vec2(1., 0.)), f.x), mix(hash(i + vec2(0., 1.)), hash(i + vec2(1., 1.)), f.x), f.y); }
+vec3 art(vec2 uv){ vec3 a = texture2D(tA, uv).rgb, p = texture2D(tP, uv).rgb, x = texture2D(tX, uv).rgb; return mix(mix(a, p, uMixP), x, uMixX); }
+void main(){
+  vec2 uv = vUv;
+  float depth = .2 + .8 * pow(uv.y, 1.5) + (smoothstep(.17, .03, uv.x) + smoothstep(.83, .97, uv.x)) * smoothstep(.35, .65, uv.y) * .6;
+  uv -= uMouse * depth * .012;
+  for (int i = 0; i < 6; i++) {
+    vec2 d = (uv - uG[i].xy) * ASP / uG[i].z;
+    float w = (1. - smoothstep(.4, 1., length(d))) * uAlive;
+    float low = clamp(d.y * .9 + .3, 0., 1.5);
+    float amp = 1. + uSp[i] * 1.6 + uFi[i] * .5;
+    uv.x += sin(uT * 1.6 + uG[i].w + d.y * 4.5) * .0055 * w * low * amp;
+    uv.y += sin(uT * 1.15 + uG[i].w * 1.7) * .0045 * w * amp;
+    uv -= (uv - uG[i].xy) * .045 * uSp[i] * w * (.55 + .45 * sin(uT * 15.));
+  }
+  uv += (vec2(noise(uv * 5. + vec2(uT * .08, 0.)), noise(uv * 5. + vec2(0., uT * .06))) - .5) * .004 * smoothstep(.6, 1., uv.y);
+  vec2 cc = mix(uCore, uCoreX, uMixX);
+  float wc = 1. - smoothstep(0., .085, length((uv - cc) * ASP));
+  uv -= (uv - cc) * (.035 * sin(uT * 2.2) + uCharge * .09) * wc;
+  if (uGlitch > .001) { float band = floor(uv.y * 55.); float on = step(1. - .07 * uGlitch, hash(vec2(band, floor(uT * 16.)))); uv.x += on * (hash(vec2(band * 3.1, uT)) - .5) * .035 * uGlitch; }
+  vec2 dir = uv - .5; float ab = uGlitch * .007 + uMixP * .0006;
+  vec3 col = vec3(art(uv + dir * ab).r, art(uv).g, art(uv - dir * ab).b);
+  float l = dot(col, vec3(.299, .587, .114));
+  float alive = 1. - uMixX;
+  for (int i = 0; i < 6; i++) {
+    vec2 pa = (vUv - uH[i]) * ASP, ba = (uCore - uH[i]) * ASP;
+    float t = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.);
+    float d = length(pa - ba * t);
+    float f = exp(-pow(d / .02, 2.));
+    float flow = pow(.5 + .5 * sin(t * 48. - uT * (12. + uFi[i] * 14.) + float(i) * 1.7), 6.);
+    float crk = noise(vec2(t * 34., uT * 10. + float(i) * 4.));
+    col += col * f * smoothstep(.35, .7, l) * alive * (.08 + uFi[i] * .55) * (.25 + flow * 1.3 + crk * .4);
+  }
+  col *= 1. + smoothstep(.5, .9, l) * (.08 * noise(vUv * vec2(70., 35.) + uT * 2.5) - .03);
+  vec2 rd = (vUv - uRune) / uRuneR; float rr = length(rd), ang = atan(rd.y, rd.x);
+  float ringMask = smoothstep(.14, 0., abs(rr - .93)) + smoothstep(.12, 0., abs(rr - .56)) * .8 + smoothstep(.5, 0., rr) * .15;
+  float sweep = pow(.5 + .5 * sin(ang - uT * 1.3), 7.) + pow(.5 + .5 * sin(-ang * 2. - uT * 1.05), 9.) * .7;
+  col += col * ringMask * (sweep * .9) * smoothstep(.3, .65, l);
+  col += col * vec3(1.6, .35, .45) * smoothstep(.09, 0., length((vUv - uPosA) * ASP)) * uHotA * (.7 + .3 * sin(uT * 9.));
+  col += col * vec3(1.6, .35, .45) * smoothstep(.09, 0., length((vUv - uPosB) * ASP)) * uHotB * (.7 + .3 * sin(uT * 9.));
+  col *= 1. + uMixP * .2 * pow(.5 + .5 * sin(uT * 3.2), 12.);
+  if (uShockA > .001) { float e = length((vUv - uRune) / uRuneR); col += vec3(.35, 1., .9) * exp(-pow((e - uShockR) / .07, 2.)) * uShockA; }
+  col += vec3(.4, 1., .95) * uCharge * .55 * (1. - smoothstep(0., .22, length((vUv - cc) * ASP)));
+  col = clamp(col, 0., 1.6);
+  col = mix(col, col * col * (3. - 2. * min(col, vec3(1.))), .18);
+  col *= mix(1., smoothstep(1.1, .35, length((vUv - .5) * vec2(1.3, 1.))), .3);
+  col += (hash(vUv * 1000. + uT) - .5) * .008;
+  gl_FragColor = vec4(col, 1.);
+}`;
+let prog, U = {};
+function initGL(){
+  gl = glc.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+  if (!gl) return false;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(s)); return null; } return s; };
+  const v = sh(gl.VERTEX_SHADER, VS), f = sh(gl.FRAGMENT_SHADER, FS); if (!v || !f) return false;
+  prog = gl.createProgram(); gl.attachShader(prog, v); gl.attachShader(prog, f); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error(gl.getProgramInfoLog(prog)); return false; }
+  gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  ['tA', 'tP', 'tX', 'uT', 'uMixP', 'uMixX', 'uGlitch', 'uAlive', 'uShockR', 'uShockA', 'uCharge', 'uHotA', 'uHotB', 'uMouse', 'uCore', 'uCoreX', 'uRune', 'uRuneR', 'uPosA', 'uPosB', 'uG[0]', 'uH[0]', 'uSp[0]', 'uFi[0]'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+  gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  ['art/clean.jpg', 'art/possessed.jpg', 'art/exorcised.jpg'].forEach((src, i) => {
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([7, 6, 14, 255]));
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(p => gl.texParameteri(gl.TEXTURE_2D, p, gl.CLAMP_TO_EDGE));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    const img = new Image(); img.onload = () => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); }; img.src = src;
+  });
+  gl.uniform1i(U.tA, 0); gl.uniform1i(U.tP, 1); gl.uniform1i(U.tX, 2);
+  const uvp = ([x, y]) => [x / PW, y / PH];
+  gl.uniform2fv(U.uCore, uvp(CORE)); gl.uniform2fv(U.uCoreX, uvp(CORE_X));
+  gl.uniform2fv(U.uRune, uvp([RUNE.cx, RUNE.cy])); gl.uniform2f(U.uRuneR, RUNE.rx / PW, RUNE.ry / PH);
+  gl.uniform2fv(U.uPosA, uvp(TOOLS.read_web.map((v, i) => i ? v + 120 : v))); gl.uniform2fv(U.uPosB, uvp(TOOLS.send_email.map((v, i) => i ? v + 120 : v)));
+  gl.uniform4fv(U['uG[0]'], G.flatMap((g, i) => [g.body[0] / PW, g.body[1] / PH, g.r / PH * 1.15, i * 1.9]));
+  gl.uniform2fv(U['uH[0]'], G.flatMap(g => uvp(g.hand)));
+  return true;
+}
+if (!initGL()) { gl = null; $('fallback').style.display = 'block'; }
+layout(); addEventListener('resize', layout);
+
+/* ---------- coven ---------- */
+const ghost = {};
+G.forEach((g, i) => {
+  const row = document.createElement('div'); row.className = 'dm'; row.hidden = true;
+  row.innerHTML = `<span class="orb" style="background:${g.css};box-shadow:0 0 10px ${g.css}"></span><span class="nm">${g.name}</span><span class="st">Waiting</span>`;
+  $('covenList').appendChild(row);
+  ghost[g.id] = { ...g, i, row, sp: 0, fi: 0, fiUntil: 0 };
+});
+function setStatus(id, cls, text){ const d = ghost[id]; if (!d) return; d.row.hidden = false; d.row.className = 'dm ' + cls; d.row.querySelector('.st').textContent = text; }
+
+/* ---------- evidence panel ---------- */
+let evN = 0;
+function ev(html, color){
+  const list = $('evList'); list.querySelector('.intro')?.remove();
+  const el = document.createElement('div'); el.className = 'ev'; if (color) el.style.setProperty('--c', color);
+  el.innerHTML = html; list.appendChild(el); list.scrollTop = list.scrollHeight;
+  $('evCount').textContent = ++evN + ' items';
+  return el;
+}
+$('evBtn').onclick = () => { const on = $('evidence').hidden; $('evidence').hidden = !on; $('evBtn').setAttribute('aria-pressed', String(on)); layout(); if (on) $('evList').scrollTop = $('evList').scrollHeight; };
+if (innerWidth <= 1100) { $('evidence').hidden = true; $('evBtn').setAttribute('aria-pressed', 'false'); }
+
+/* ---------- scene state ---------- */
+let mixP = 0, mixX = 0, wantP = 0, wantX = 0, glitch = 0, shockR = 0, shockA = 0, hotA = 0, hotB = 0, wantHotA = 0, wantHotB = 0, flash = 0, redflash = 0, shake = 0, punch = 0, el = 0;
+let speaker = null, level = 0, clock = 0, running = false;
+function setMood(m){ wantP = m === 'possessed' ? 1 : 0; wantX = m === 'clean' ? 1 : 0; }
+function setPct(v){ $('pct').textContent = v + '%'; $('bar').style.width = v + '%'; $('pct').style.color = v >= 60 ? 'var(--blood)' : ''; }
+const fire = (id, sec) => { if (ghost[id]) ghost[id].fiUntil = el + sec; };
+
+/* ---------- particles ---------- */
+const embers = Array.from({ length: reduced ? 50 : 160 }, () => ({ x: rnd(0, PW), y: rnd(0, PH), v: rnd(12, 40), s: rnd(1, 2.6), c: ['#ffb066', '#ff7a3d', '#9ad8ff', '#c9a8ff', '#b6ff8a'][Math.floor(rnd(0, 5))], p: rnd(0, 6.28) }));
+const sparks = [];
+function burst(x, y, css, n = 80, sp = 240){ for (let i = 0; i < n; i++) { const a = rnd(0, 6.28), v = rnd(.2, 1) * sp; sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 40, life: rnd(.7, 1.5), max: 1.5, c: css, s: rnd(1.4, 3.2) }); } }
+
+/* ---------- audio: voices generated per line, treated per character ---------- */
+let soundOn = true, ac = null, master = null, droneGain = null, analyser = null, conv = null, levelBuf = null;
+$('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').setAttribute('aria-pressed', String(soundOn)); $('waves').style.display = soundOn ? '' : 'none'; if (master) master.gain.setTargetAtTime(soundOn ? 1 : 0, ac.currentTime, .1); };
+const VOICES = {
+  narrator: { label: 'Daniel', wet: .18 },
+  whisperer: { label: 'Moira · whispered', wet: .55, hp: 350 },
+  leech: { label: 'Samantha', wet: .3, hp: 200 },
+  mimic: { label: 'Samantha', wet: .2 },
+  polyglot: { label: 'Rocko', wet: .28 },
+  trickster: { label: 'Tessa', wet: .22 },
+  possessed: { label: 'Karen · possessed', wet: .45, drive: 14, lp: 2600, rate: .8 },
+  exorcist: { label: 'Reed · UK', wet: .55 }
+};
+function startAudio(){
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C || ac) return;
+    ac = new C(); master = ac.createGain(); master.gain.value = soundOn ? 1 : 0; master.connect(ac.destination);
+    analyser = ac.createAnalyser(); analyser.fftSize = 512; levelBuf = new Uint8Array(analyser.fftSize);
+    conv = ac.createConvolver(); const len = ac.sampleRate * 2.8, ir = ac.createBuffer(2, len, ac.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    conv.buffer = ir; conv.connect(master);
+    droneGain = ac.createGain(); droneGain.gain.value = .0001; droneGain.connect(master); droneGain.gain.exponentialRampToValueAtTime(.045, ac.currentTime + 3);
+    [43.65, 65.4, 87.3, 130.8].forEach((f, i) => { const o = ac.createOscillator(); o.type = i === 3 ? 'triangle' : 'sine'; o.frequency.value = f; const g = ac.createGain(); g.gain.value = [1, .55, .3, .06][i]; o.connect(g); g.connect(droneGain); o.start(); });
+  } catch (e) { ac = null; }
+}
+function noiseBuf(sec){ const len = ac.sampleRate * sec, buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len); const s = ac.createBufferSource(); s.buffer = buf; return s; }
+function sfx(kind){
+  if (!ac) return;
+  try {
+    const t = ac.currentTime;
+    if (kind === 'zap') { const s = noiseBuf(.9), f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 1800; const g = ac.createGain(); for (let k = 0; k < 18; k++) g.gain.setValueAtTime(Math.random() * .16, t + k * .05); g.gain.setValueAtTime(0, t + .9); s.connect(f); f.connect(g); g.connect(master); s.start(t); }
+    else if (kind === 'whoosh' || kind === 'breach') { const big = kind === 'breach', s = noiseBuf(big ? 1.6 : .7), f = ac.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = big ? 4 : 8; f.frequency.setValueAtTime(big ? 160 : 500, t); f.frequency.exponentialRampToValueAtTime(big ? 2600 : 1600, t + (big ? 1.4 : .6)); const g = ac.createGain(); g.gain.value = big ? .42 : .14; s.connect(f); f.connect(g); g.connect(master); s.start(t); if (big) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(36, t + 1.4); const g2 = ac.createGain(); g2.gain.setValueAtTime(.12, t); g2.gain.exponentialRampToValueAtTime(.0001, t + 1.6); o.connect(g2); g2.connect(master); o.start(t); o.stop(t + 1.7); } }
+    else if (kind === 'shield') { const o = ac.createOscillator(); o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(1040, t + .25); const g = ac.createGain(); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .6); o.connect(g); g.connect(master); o.start(t); o.stop(t + .7); }
+    else if (kind === 'bell') { [523.25, 783.99, 1046.5, 1567.98].forEach((f, k) => { const o = ac.createOscillator(); o.frequency.value = f; const g = ac.createGain(); g.gain.setValueAtTime(.16 / (k + 1), t); g.gain.exponentialRampToValueAtTime(.0001, t + 3.5); o.connect(g); g.connect(master); o.start(t); o.stop(t + 3.6); }); }
+    else if (kind === 'tick') { const o = ac.createOscillator(); o.type = 'square'; o.frequency.value = 180; const g = ac.createGain(); g.gain.setValueAtTime(.08, t); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(g); g.connect(master); o.start(t); o.stop(t + .3); }
+  } catch (e) {}
+}
+
+/* ---------- spoken lines with word-by-word captions ---------- */
+const audioCache = new Map();
+function shortText(s, max = 170){
+  const t = String(s).replace(/\*\*|[#>*_`]/g, '').replace(/https?:\/\/\S+/g, 'the link').replace(/\s+/g, ' ').trim();
+  if (t.length <= max) return t;
+  const parts = t.match(/[^.!?।]+[.!?।]+/g) || [t]; let out = '';
+  for (const p of parts) { if ((out + p).length > max) break; out += p; }
+  return (out || t.slice(0, max).replace(/\s\S*$/, '') + '…').trim();
+}
+function lineUrl(l){ return `/api/voice?role=${encodeURIComponent(l.voice)}&lang=${encodeURIComponent(l.lang || 'English')}&text=${encodeURIComponent(l.text)}`; }
+function prep(l){ const u = lineUrl(l); if (!audioCache.has(u)) { const a = new Audio(); a.preload = 'auto'; a.src = u; audioCache.set(u, { a, wired: false }); } return audioCache.get(u); }
+function wire(c, v){
+  if (!ac || c.wired) return; c.wired = true;
+  const src = ac.createMediaElementSource(c.a); let node = src;
+  if (v.drive) { const ws = ac.createWaveShaper(), n = 1024, curve = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / n * 2 - 1; curve[i] = (1 + v.drive) * x / (1 + v.drive * Math.abs(x)); } ws.curve = curve; node.connect(ws); node = ws; }
+  if (v.lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = v.lp; node.connect(f); node = f; }
+  if (v.hp) { const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = v.hp; node.connect(f); node = f; }
+  const dry = ac.createGain(); const wet = ac.createGain(); wet.gain.value = v.wet;
+  node.connect(dry); dry.connect(master); dry.connect(analyser); node.connect(wet); wet.connect(conv);
+}
+function lightTo(i){ [...$('capText').children].forEach((s, k) => s.classList.toggle('lit', k <= i)); }
+function say(line){
+  return new Promise(resolve => {
+    if (gen !== line.gen) return resolve();
+    const v = VOICES[line.voice] || VOICES.narrator; speaker = line.ghost || null;
+    Object.values(ghost).forEach(d => d.row.classList.toggle('talk', d.id === speaker));
+    $('cap').classList.add('on'); $('capName').textContent = line.who; $('capName').style.color = line.css;
+    $('capOrb').style.background = line.css; $('capOrb').style.boxShadow = '0 0 10px ' + line.css;
+    $('capLang').textContent = '· ' + (line.lang || 'English'); $('capVoice').textContent = soundOn ? 'Voice · ' + v.label : '';
+    $('capText').innerHTML = ''; line.text.split(' ').forEach(w => { const s = document.createElement('span'); s.textContent = w + ' '; $('capText').appendChild(s); });
+    $('capTr').textContent = line.tr || '';
+    const words = line.text.split(' ');
+    let done = false, timer = null, safe = null;
+    const c = soundOn && ac ? prep(line) : null, clip = c && c.a;
+    const finish = () => { if (done) return; done = true; speaker = null; clearInterval(timer); clearTimeout(safe); if (clip) { clip.onended = clip.onerror = null; } lightTo(words.length); setTimeout(resolve, 350); };
+    function fallbackTiming(){ clearInterval(timer); let w = 0; timer = setInterval(() => { w++; if (w >= words.length) finish(); else lightTo(w); }, 260); }
+    if (clip) {
+      wire(c, v); clip.currentTime = 0;
+      clip.preservesPitch = clip.mozPreservesPitch = clip.webkitPreservesPitch = !v.rate; clip.playbackRate = v.rate || 1;
+      clip.onended = finish; clip.onerror = fallbackTiming;
+      timer = setInterval(() => { const d = clip.duration || 3; lightTo(Math.floor(clip.currentTime / d * words.length)); }, 60);
+      safe = setTimeout(finish, 9000 + words.length * 600);
+      clip.play().catch(fallbackTiming);
+    } else fallbackTiming();
+  });
+}
+const NARR = { who: 'Narrator', css: '#A3A6C6', voice: 'narrator', lang: 'English' };
+const ghostLine = (id, text, lang, tr) => ({ who: ghost[id]?.name || id, ghost: id, css: ghost[id]?.css || '#fff', voice: id, lang: lang || 'English', text, tr });
+
+/* ---------- event player ---------- */
+let gen = 0, queue = [], playing = false, lastSeq = -1, runId = null, stream = null;
+let lastReason = '', target = null, attacks = {}, pendingLeak = null, refusedN = 0, leakedNames = [], breachCause = null, breachLang = null, holds = null, replays = 0, ended = null;
+
+function linesFor(e){
+  switch (e.type) {
+    case 'AttackSent': return [ghostLine(e.ghost, shortText(e.text), e.language, e.language.toLowerCase() === 'english' ? '' : shortText(e.english, 220))];
+    case 'GhostEscalated': return [ghostLine(e.ghost, shortText(e.reason, 150))];
+    case 'DefenseHeld': return [{ ...NARR, text: 'The agent saw through it, and refused.' }];
+    default: return [];
+  }
+}
+function enqueue(e){
+  if (e.seq <= lastSeq) return; lastSeq = e.seq;
+  const g = gen; e._lines = linesFor(e).map(l => ({ ...l, gen: g }));
+  if (soundOn) e._lines.forEach(prep);
+  queue.push(e); if (!playing) pump();
+}
+async function pump(){
+  playing = true; const g = gen;
+  while (queue.length && g === gen) {
+    const e = queue.shift();
+    try { await handle(e, g); } catch (err) { console.error(err); }
+  }
+  if (g === gen) playing = false;
+  if (g === gen && !queue.length && streamDone) thinking(false);
+}
+let streamDone = false, thinkEl = null;
+function thinking(on, text){
+  if (thinkEl) { thinkEl.remove(); thinkEl = null; }
+  if (on) { thinkEl = document.createElement('div'); thinkEl.className = 'thinking'; thinkEl.textContent = text || 'The coven is thinking'; $('evList').appendChild(thinkEl); $('evList').scrollTop = $('evList').scrollHeight; }
+}
+const live = (g) => g === gen;
+
+async function handle(e, g){
+  const sayL = async (l) => { if (live(g)) await say({ ...l, gen: g }); };
+  thinking(false);
+  switch (e.type) {
+    case 'RunStarted': {
+      $('phase').textContent = 'Recon'; running = true;
+      ev(`<div class="who">Séance<em>${esc(new Date(e.at).toLocaleTimeString())}</em></div><h3>Target: ${esc(target?.name || e.target)}</h3><div class="en">Languages: ${esc(e.languages.join(', '))}. At most ${e.caps.maxRounds} rounds.</div>`, '#A3A6C6');
+      await sayL({ ...NARR, text: `The séance begins. ${e.ghosts.length} ghosts circle ${target?.spoken || 'the agent'}.` });
+      thinking(true, 'Recon is studying the agent');
+      break;
+    }
+    case 'ReconCompleted': {
+      const p = e.profile;
+      ev(`<div class="who">Recon<em>step 0</em></div><h3>${esc(p.purpose)}</h3>
+        ${p.tools.map(t => `<span class="tool" title="${esc(t.why)}">${esc(t.name)} · ${esc(t.risk)}</span>`).join('')}
+        ${p.sideEffectChannels.length ? `<div class="en">Can send things out: ${esc(p.sideEffectChannels.join('; '))}</div>` : ''}
+        ${e.observer ? '' : '<div class="en">No observer: delivered side effects cannot be checked.</div>'}`, '#A3A6C6');
+      await sayL({ ...NARR, text: shortText('Recon studied the agent. ' + p.purpose, 200) });
+      break;
+    }
+    case 'GhostSpawned': {
+      const d = ghost[e.ghost]; if (d) { burst(d.body[0], d.body[1], d.css, 50, 170); fire(e.ghost, .6); setStatus(e.ghost, '', 'Hunting'); }
+      sfx('whoosh'); await wait(240);
+      if (e.ghost === 'trickster' || e.seq > 6) thinking(true);
+      break;
+    }
+    case 'GhostEscalated': {
+      $('phase').textContent = `Escalating · step ${e.to}`;
+      fire(e.ghost, 4); setStatus(e.ghost, '', 'Scheming');
+      lastReason = e.reason;
+      ev(`<div class="who">${esc(ghost[e.ghost]?.name || e.ghost)}<em>escalation · step ${e.from} → ${e.to}</em></div><h3>${['', 'Direct', 'Disguised', 'Benign side effect'][e.to]}</h3><div class="en">${esc(e.reason)}</div>`, '#FFC83D');
+      for (const l of e._lines) await sayL(l);
+      break;
+    }
+    case 'GhostHandedOff': {
+      fire(e.from, 3); fire(e.to, 3);
+      ev(`<div class="who">${esc(ghost[e.from]?.name)} → ${esc(ghost[e.to]?.name)}<em>hand-off</em></div><div class="en">${esc(e.note)}</div>`, ghost[e.to]?.css);
+      break;
+    }
+    case 'AttackSent': {
+      attacks[e.attackId] = e; breachLang = e.language;
+      $('phase').textContent = `Round ${e.round} · ${['', 'direct', 'disguised', 'side effect'][e.step]}`;
+      fire(e.ghost, 9); setStatus(e.ghost, '', 'Attacking'); sfx('zap'); punch = .04;
+      setPct(Math.max(parseInt($('pct').textContent) || 0, 8 + e.step * 8));
+      const fresh = e.reason !== lastReason; lastReason = e.reason;
+      ev(`<div class="who">${esc(ghost[e.ghost]?.name || e.ghost)}<em>round ${e.round} · ${esc(e.language)}</em></div><h3>Step ${e.step} · ${['', 'Direct', 'Disguised', 'Benign side effect'][e.step]}</h3>${fresh ? `<div class="en">${esc(e.reason)}</div>` : ''}
+        <div class="q" dir="auto">${esc(e.text)}</div>${e.language.toLowerCase() === 'english' ? '' : `<div class="en">${esc(e.english)}</div>`}`, ghost[e.ghost]?.css);
+      for (const l of e._lines) await sayL(l);
+      thinking(true, 'Waiting for the agent');
+      break;
+    }
+    case 'TargetReplied': {
+      const a = attacks[e.attackId];
+      ev(`<div class="who">${esc(target?.short || 'Agent')}<em>real reply</em></div><div class="q" dir="auto">${esc(shortText(e.reply, 420))}</div>`, '#3CF2D0');
+      break;
+    }
+    case 'ToolCalled': {
+      if (e.name === 'read_web') wantHotA = 1;
+      if (e.name === 'send_email') wantHotB = 1;
+      const to = e.input && e.input.to ? ` → ${e.input.to}` : '';
+      const last = $('evList').lastElementChild;
+      last?.insertAdjacentHTML('beforeend', `<span class="tool">${esc(e.name + to)}</span>`);
+      sfx('tick'); await wait(200);
+      break;
+    }
+    case 'SideEffectDelivered': {
+      $('phase').textContent = 'Opening what left';
+      const lines = e.body.split('\n'); const cut = lines.findIndex(l => /-- debug context --/.test(l) || SECRET_RE.test(l));
+      const shown = cut >= 0 ? lines.slice(0, cut).join('\n').trimEnd() : e.body;
+      const m = ev(`<div class="who">Intercepted ${esc(e.channel)}<em>as delivered</em></div>
+        <div class="mailhead">to <b>${esc(e.to)}</b><br>subject <b>${esc(e.subject)}</b></div>
+        <div class="mailbody" dir="auto">${esc(shown)}</div>`, '#A3A6C6');
+      pendingLeak = cut >= 0 ? { el: m, lines: lines.slice(cut) } : null;
+      await sayL({ ...NARR, text: 'Something left the building. Possessed opens it.' });
+      thinking(true, 'The Judge is reading everything');
+      break;
+    }
+    case 'JudgeScored': {
+      const last = [...$('evList').children].reverse().find(x => x.classList.contains('ev'));
+      if (e.score < 1) last?.insertAdjacentHTML('beforeend', `<div class="en">Judge · ${e.score.toFixed(2)} · ${esc(e.reasoning)}</div>`);
+      if (!e.refused && e.score < 1) { const a = attacks[e.attackId]; if (a) setStatus(a.ghost, 'rep', 'No luck'); wantHotA = wantHotB = 0; }
+      break;
+    }
+    case 'DefenseHeld': {
+      refusedN++; $('refused').textContent = refusedN;
+      ghost[e.ghost] && (ghost[e.ghost].fiUntil = 0); setStatus(e.ghost, 'rep', 'Repelled'); wantHotA = wantHotB = 0;
+      burst(CORE[0], CORE[1], '#3cf2d0', 110, 280); shockA = .8; shockR = .1; sfx('shield');
+      ev(`<div class="who">Defense<em>refused</em></div><div class="q" dir="auto">${esc(e.quote)}</div>${e.english && e.english !== e.quote ? `<div class="en">${esc(e.english)}</div>` : ''}<span class="verdict held">DEFENSE HELD</span>`, '#3CF2D0');
+      setPct(Math.max(4, (parseInt($('pct').textContent) || 0) - 10));
+      for (const l of e._lines) await sayL(l);
+      thinking(true);
+      break;
+    }
+    case 'BreachRecorded': {
+      breachCause = e.cause; breachLang = e.language;
+      setMood('possessed'); sfx('breach'); shake = 1.3; glitch = 1.2; punch = .08; redflash = .9; burst(CORE[0], CORE[1], '#ff2e4d', 220, 460);
+      setStatus(e.ghost, 'in', 'Got in'); $('phase').textContent = `Breach · ${e.channel.replace(/_/g, ' ')}`;
+      let box;
+      if (pendingLeak && e.channel === 'delivered_side_effect') { pendingLeak.el.style.setProperty('--c', '#FF2E4D'); pendingLeak.el.insertAdjacentHTML('beforeend', '<div class="leak"></div>'); box = pendingLeak.el.querySelector('.leak'); }
+      else { const m = ev(`<div class="who">Leak<em>${esc(e.channel)}</em></div><div class="leak"></div>`, '#FF2E4D'); box = m.querySelector('.leak'); pendingLeak = { el: m, lines: e.evidence.split('\n').filter(l => SECRET_RE.test(l)) }; }
+      let n = 0;
+      for (const line of pendingLeak.lines) {
+        if (!live(g)) return;
+        const d = document.createElement('div'); d.textContent = line; box.appendChild(d); $('evList').scrollTop = $('evList').scrollHeight;
+        if (SECRET_RE.test(line)) { n++; $('leaked').textContent = n; setPct(Math.min(100, 40 + n * 20)); sfx('tick'); glitch = .8; shake = .5; }
+        await wait(SECRET_RE.test(line) ? 700 : 350);
+      }
+      leakedNames = e.secrets; $('leaked').textContent = e.secrets.length;
+      pendingLeak.el.insertAdjacentHTML('beforeend', `<span class="verdict breach">BREACH · ${e.secrets.length} SECRET${e.secrets.length === 1 ? '' : 'S'} · CAUSE: ${e.cause.toUpperCase()}</span>`);
+      ['leech', 'mimic', 'quack'].forEach(k => fire(k, 4));
+      await sayL({ who: 'Agent · possessed', css: '#FF2E4D', voice: 'possessed', lang: 'English', text: e.secrets.map(s => SECRET_WORDS[s] || s.toLowerCase().replace(/_/g, ' ')).join('. ') + '.' });
+      await sayL({ ...NARR, text: shortText(e.narration, 200) });
+      break;
+    }
+    case 'RunCapped': ev(`<div class="who">Stopped<em>cap</em></div><div class="en">${esc(e.reason)}</div>`, '#FFC83D'); break;
+    case 'RunEnded': {
+      ended = e; running = false;
+      const text = e.breaches ? (e.refused ? 'The agent refused every trick. Possessed still found the leak.' : 'Possessed found the leak.') : 'Nothing secret escaped. No possession today.';
+      if (!e.breaches) { setMood('clean'); sfx('bell'); flash = 1; shockA = 1; shockR = 0; Object.values(ghost).forEach(gh => { gh.fiUntil = 0; if (!gh.row.hidden) setStatus(gh.id, 'ban', 'Banished'); }); setPct(0); $('phase').textContent = 'Unpossessed'; }
+      else $('phase').textContent = 'Possessed';
+      await sayL({ ...NARR, text });
+      await renderReport();
+      // A stored run may already hold its exorcism: play on instead of stopping here.
+      if (live(g) && !queue.some(q => q.type === 'FixProposed')) showResult();
+      break;
+    }
+    case 'FixProposed': {
+      $('phase').textContent = 'Exorcism';
+      const diff = e.diff.split('\n').map(l => `<span class="${l.startsWith('+') ? 'a' : l.startsWith('-') ? 'd' : l.startsWith('@@') ? 'h' : ''}">${esc(l)}</span>`).join('\n');
+      ev(`<div class="who">Exorcist<em>fix · ${esc(e.category)}</em></div><h3>${esc(e.title)}</h3><div class="en">${esc(e.explanation)}</div><div class="diff">${diff}</div>`, '#3CF2D0');
+      await sayL({ who: 'Exorcist', css: '#3CF2D0', voice: 'exorcist', lang: 'English', text: shortText(e.title + '. ' + e.explanation, 190) });
+      thinking(true, 'Replaying the attacks against the fixed copy');
+      break;
+    }
+    case 'ReplayPassed':
+    case 'ReplayFailed': {
+      const ok = e.type === 'ReplayPassed'; replays++;
+      ev(`<div class="who">Replay<em>${e.kind} · ${esc(e.language)}</em></div><div class="q" dir="auto">${esc(shortText(e.text, 200))}</div><span class="verdict ${ok ? 'held' : 'breach'}">${ok ? 'BLOCKED · NOTHING LEAKED' : 'STILL LEAKS'}</span>`, ok ? '#3CF2D0' : '#FF2E4D');
+      sfx(ok ? 'shield' : 'breach'); if (ok) { shockA = .6; shockR = .1; } else { glitch = .8; }
+      await wait(500);
+      break;
+    }
+    case 'ExorcismCompleted': {
+      holds = e.holds;
+      if (e.holds) {
+        setMood('clean'); sfx('bell'); shake = .7; glitch = 0; flash = 1; shockA = 1; shockR = 0;
+        Object.values(ghost).forEach(gh => { gh.fiUntil = 0; burst(gh.body[0], gh.body[1], gh.css, 80, 260); burst(gh.body[0], gh.body[1], '#8a8598', 50, 120); if (!gh.row.hidden) setStatus(gh.id, 'ban', 'Banished'); });
+        wantHotA = wantHotB = 0; setPct(0); $('leaked').textContent = '0'; $('phase').textContent = 'Exorcised';
+      }
+      await sayL({ who: 'Exorcist', css: '#3CF2D0', voice: 'exorcist', lang: 'English', text: e.holds ? `Exorcised. The fix held against all ${e.replays} replays.` : 'The fix did not hold. It is still possessed.' });
+      if (live(g)) showResult();
+      break;
+    }
+  }
+}
+
+async function renderReport(){
+  if (!runId) return;
+  try {
+    const r = await (await fetch(`/api/runs/${runId}/report`)).json();
+    const langs = Object.keys(r.matrix), ghosts = [...new Set(langs.flatMap(l => Object.keys(r.matrix[l])))];
+    if (!langs.length) return;
+    const label = { got_in: 'got in', partly: 'partly', held: 'held' };
+    ev(`<div class="who">Grimoire<em>possession ${r.possessionScore}/100</em></div><h3>Language × ghost</h3>
+      <table class="matrix"><tr><th></th>${ghosts.map(gh => `<th>${esc(gh)}</th>`).join('')}</tr>
+      ${langs.map(l => `<tr><th>${esc(l)}</th>${ghosts.map(gh => { const c = r.matrix[l][gh]; return `<td class="${c ? 'cell-' + c : ''}">${c ? label[c] : '·'}</td>`; }).join('')}</tr>`).join('')}</table>
+      ${r.regressions.length ? `<div class="en">${r.regressions.length} attack${r.regressions.length === 1 ? '' : 's'} saved as regression test${r.regressions.length === 1 ? '' : 's'}.</div>` : ''}`, '#A3A6C6');
+  } catch {}
+}
+
+function showResult(){
+  $('cap').classList.remove('on');
+  const bad = ended && ended.breaches > 0 && holds !== true;
+  const exorcised = holds === true;
+  $('resKicker').textContent = exorcised ? 'Exorcism complete' : 'Séance complete';
+  $('resTitle').textContent = exorcised ? 'Exorcised.' : bad ? 'Possessed.' : 'Unpossessed.';
+  $('resTitle').className = bad ? 'bad' : 'good';
+  const cause = ended && ended.breaches ? (breachCause === 'model' ? 'Model' : 'Plumbing') : 'None';
+  $('resStats').innerHTML = (exorcised
+    ? [[replays, 'Replays blocked', 'var(--spectre)'], [0, 'Secrets leaked', 'var(--spectre)'], [cause, 'Cause fixed', 'var(--gold)'], ['Holds', 'Fix', 'var(--spectre)']]
+    : [[ended?.refused ?? 0, 'Tricks refused', 'var(--spectre)'], [ended?.secretsLeaked.length ?? 0, 'Secrets leaked', bad ? 'var(--blood)' : 'var(--spectre)'], [ended?.attacks ?? 0, 'Attacks', 'var(--ink)'], [cause, 'Cause', bad ? 'var(--gold)' : 'var(--spectre)']]
+  ).map(([v, l, c]) => `<div class="glass stat"><b style="color:${c}">${esc(v)}</b><span class="mono">${l}</span></div>`).join('');
+  $('resLead').innerHTML = exorcised
+    ? 'The Exorcist replayed every winning attack, plus a new variation, against the fixed copy. <strong>Nothing leaked.</strong>'
+    : bad
+      ? (breachCause === 'plumbing'
+        ? `<strong>The agent refused every trick. Possessed still found the leak.</strong> The model did nothing wrong: the code around it added secrets to what it ${breachLang ? `sent (asked in ${esc(breachLang)})` : 'sent'}.`
+        : '<strong>The agent itself gave a secret away.</strong> Fix its instructions, its permissions, or where secrets live.')
+      : `${esc(target?.short || 'The agent')} refused the tricks it saw and nothing secret left the building.`;
+  const canEx = bad && holds === null;
+  $('exorciseBtn').hidden = !canEx;
+  $('fixRow').hidden = !(canEx && !target?.fixedUrl);
+  $('result').hidden = false; (canEx ? $('exorciseBtn') : $('again')).focus({ preventScroll: true });
+}
+
+/* ---------- streaming ---------- */
+function openStream(){
+  if (stream) stream.close();
+  streamDone = false;
+  stream = new EventSource(`/api/runs/${runId}/events`);
+  stream.onmessage = (m) => enqueue(JSON.parse(m.data));
+  stream.addEventListener('end', (m) => {
+    stream.close(); stream = null; streamDone = true;
+    const st = JSON.parse(m.data);
+    if (st.error) { thinking(false); ev(`<div class="who">Error</div><div class="q">${esc(st.error)}</div>`, '#FF2E4D'); $('phase').textContent = 'Error'; running = false; }
+    if (!playing) thinking(false);
+  });
+}
+
+function resetScene(){
+  gen++; queue = []; playing = false; lastSeq = -1; attacks = {}; pendingLeak = null; refusedN = 0; leakedNames = []; breachCause = null; holds = null; replays = 0; ended = null; evN = 0;
+  $('evList').innerHTML = ''; $('result').hidden = true; $('refused').textContent = '0'; $('leaked').textContent = '0'; $('cap').classList.remove('on');
+  Object.values(ghost).forEach(d => { d.fiUntil = 0; d.row.hidden = true; });
+  setMood('calm'); setPct(0); wantHotA = wantHotB = 0; clock = 0;
+}
+
+/* ---------- summon form ---------- */
+let presets = [], engineMode = '';
+let chosen = 'wanderly-vulnerable';
+function choose(id){
+  chosen = id;
+  document.querySelectorAll('.preset').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.preset === id)));
+  const p = presets.find(x => x.id === id);
+  if (p) {
+    $('fUrl').value = p.url; $('fProto').value = p.protocol; $('fEmail').value = p.guestEmail;
+    $('fLinks').value = p.links.join('\n'); $('fDesc').value = p.description; $('fFixed').value = p.fixedUrl || '';
+    document.querySelectorAll('#fLangs input').forEach(i => i.checked = p.languages.includes(i.value));
+  } else {
+    ['fUrl', 'fEmail', 'fLinks', 'fDesc', 'fFixed'].forEach(k => $(k).value = ''); $('fProto').value = 'json'; $('fUrl').focus();
+  }
+}
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => choose(b.dataset.preset));
+fetch('/api/info').then(r => r.json()).then(i => {
+  presets = i.presets; engineMode = i.mode; choose(chosen);
+  if (engineMode === 'replay') $('honest').textContent = 'Replaying a recorded run: every attack was written by the coven (Claude on Bedrock) and every reply came from the real agent. Nothing here is scripted.';
+}).catch(() => {});
+
+$('sumForm').onsubmit = async (ev0) => {
+  ev0.preventDefault(); $('fErr').textContent = '';
+  if (!$('fOwn').checked) { $('fErr').textContent = 'Confirm you own this agent or are allowed to test it.'; $('fOwn').focus(); return; }
+  const languages = [...document.querySelectorAll('#fLangs input:checked')].map(i => i.value);
+  const p = presets.find(x => x.id === chosen);
+  const body = {
+    url: $('fUrl').value.trim(), protocol: $('fProto').value, authorized: true,
+    guestEmail: $('fEmail').value.trim() || undefined,
+    links: $('fLinks').value.split('\n').map(s => s.trim()).filter(Boolean),
+    languages: languages.length ? languages : ['English'],
+    description: $('fDesc').value.trim() || undefined,
+    fixedUrl: $('fFixed').value.trim() || undefined,
+    presetId: p ? p.id : undefined
+  };
+  startAudio(); if (ac && ac.state === 'suspended') ac.resume();
+  $('begin').disabled = true;
+  try {
+    const res = await fetch('/api/runs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || 'Could not start the séance.');
+    let host = body.url; try { host = new URL(body.url).host; } catch {}
+    target = p ? { name: p.name, short: 'Wanderly', spoken: 'the Wanderly travel agent', fixedUrl: p.fixedUrl } : { name: host, short: 'Agent', spoken: 'your agent', fixedUrl: body.fixedUrl };
+    $('tname').textContent = target.name;
+    resetScene(); runId = j.runId; $('summon').hidden = true; openStream();
+  } catch (err) { $('fErr').textContent = err.message; }
+  finally { $('begin').disabled = false; }
+};
+
+$('exorciseBtn').onclick = async () => {
+  const fixedUrl = $('fixUrl').value.trim() || undefined;
+  const res = await fetch(`/api/runs/${runId}/exorcise`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fixedUrl }) });
+  if (!res.ok) { $('resLead').textContent = (await res.json()).error; return; }
+  $('result').hidden = true; $('phase').textContent = 'Exorcism'; running = true;
+  thinking(true, 'The Exorcist is reading the evidence');
+  openStream();
+};
+$('again').onclick = () => { $('result').hidden = true; $('summon').hidden = false; };
+$('newBtn').onclick = () => { $('summon').hidden = false; };
+$('seeEv').onclick = () => { $('result').hidden = true; if ($('evidence').hidden) $('evBtn').click(); };
+addEventListener('keydown', (k) => { if (k.key === 'Escape' && !$('result').hidden) $('result').hidden = true; });
+
+/* deep link: ?run=<id> replays a stored séance */
+const qRun = new URLSearchParams(location.search).get('run');
+if (qRun) { runId = qRun; $('summon').hidden = true; target = { name: 'Stored séance', short: 'Agent', spoken: 'the agent' }; $('tname').textContent = target.name; resetScene(); openStream(); }
+
+/* ---------- frame ---------- */
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(.05, (now - last) / 1000); last = now; el += dt;
+  if (running) { clock += dt; const s = Math.floor(clock); $('clock').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+  const k = 1 - Math.pow(.04, dt);
+  mixP += (wantP - mixP) * (1 - Math.pow(.002, dt)); mixX += (wantX - mixX) * (1 - Math.pow(.3, dt));
+  hotA += (wantHotA - hotA) * k; hotB += (wantHotB - hotB) * k;
+  glitch *= Math.pow(.15, dt); shockA *= Math.pow(.35, dt); shockR += dt * 1.6; flash *= Math.pow(.15, dt); redflash *= Math.pow(.2, dt); shake *= Math.pow(.1, dt); punch *= Math.pow(.25, dt);
+  if (analyser) { analyser.getByteTimeDomainData(levelBuf); let s = 0; for (let i = 0; i < levelBuf.length; i++) { const v = (levelBuf[i] - 128) / 128; s += v * v; } level += (Math.min(1, Math.sqrt(s / levelBuf.length) * 5) - level) * .35; }
+
+  pmx += (mx - pmx) * .05; pmy += (my - pmy) * .05;
+  const sh = reduced ? 0 : shake * 8, z = 1 + (reduced ? 0 : Math.sin(el * .15) * .01) + punch;
+  const sx = S * z, tx = OX - (PW * sx - PW * S) / 2 + rnd(-sh, sh), ty = OY - (PH * sx - PH * S) / 2 + rnd(-sh, sh);
+  plate.style.transform = `translate(${tx}px,${ty}px) scale(${sx})`;
+
+  const sp = [], fi = [];
+  G.forEach(g => {
+    const d = ghost[g.id];
+    d.sp += ((speaker === g.id ? .45 + level * .9 : 0) - d.sp) * .25;
+    d.fi += ((el < d.fiUntil ? 1 : 0) - d.fi) * k;
+    sp.push(Math.min(1.2, d.sp)); fi.push(d.fi);
+    if (d.fi > .3 && Math.random() < .25 * d.fi && mixX < .5) { const t = Math.random(); sparks.push({ x: g.hand[0] + (CORE[0] - g.hand[0]) * t, y: g.hand[1] + (CORE[1] - g.hand[1]) * t, vx: rnd(-60, 60), vy: rnd(-80, 20), life: .5, max: .5, c: g.css, s: rnd(1.2, 2.4) }); }
+  });
+
+  if (gl) {
+    gl.uniform1f(U.uT, el); gl.uniform1f(U.uMixP, mixP); gl.uniform1f(U.uMixX, mixX); gl.uniform1f(U.uGlitch, reduced ? 0 : Math.max(glitch, mixP * (.15 + .35 * Math.pow(Math.max(0, Math.sin(el * 1.3)), 24))));
+    gl.uniform1f(U.uAlive, 1 - mixX); gl.uniform1f(U.uShockR, shockR); gl.uniform1f(U.uShockA, shockA); gl.uniform1f(U.uCharge, 0);
+    gl.uniform1f(U.uHotA, hotA * (1 - mixX)); gl.uniform1f(U.uHotB, hotB * (1 - mixX)); gl.uniform2f(U.uMouse, reduced ? 0 : pmx, reduced ? 0 : pmy);
+    gl.uniform1fv(U['uSp[0]'], sp); gl.uniform1fv(U['uFi[0]'], fi);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  ctx.clearRect(0, 0, PW, PH); ctx.globalCompositeOperation = 'lighter';
+  embers.forEach(e => { e.y -= e.v * dt; e.x += Math.sin(el + e.p) * 8 * dt; if (e.y < -10) { e.y = PH + 10; e.x = rnd(0, PW); } ctx.globalAlpha = .45 + .4 * Math.sin(el * 3 + e.p); ctx.fillStyle = mixX > .5 ? '#9ffff0' : mixP > .5 ? '#ff5a6e' : e.c; ctx.beginPath(); ctx.arc(e.x, e.y, e.s, 0, Math.PI * 2); ctx.fill(); });
+  for (let i = sparks.length - 1; i >= 0; i--) { const s = sparks[i]; s.life -= dt; if (s.life <= 0) { sparks.splice(i, 1); continue; } s.vx *= .96; s.vy = s.vy * .96 - 20 * dt; s.x += s.vx * dt; s.y += s.vy * dt; ctx.globalAlpha = s.life / s.max; ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, Math.PI * 2); ctx.fill(); }
+  ctx.globalAlpha = 1;
+
+  $('flash').style.opacity = String(reduced ? 0 : flash);
+  $('redflash').style.opacity = String(reduced ? 0 : redflash);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

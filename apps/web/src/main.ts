@@ -1,0 +1,39 @@
+/**
+ * Starts the Possessed web app.
+ *   ENGINE_PROVIDER=bedrock  live Claude on Bedrock (default)
+ *   ENGINE_PROVIDER=record   live, saving every response to ENGINE_RECORDING
+ *   ENGINE_PROVIDER=replay   offline, only from ENGINE_RECORDING (never calls a live model)
+ */
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { EventStore } from '@possessed/core/engine';
+import { BedrockProvider, type ModelProvider, RecordingProvider } from '@possessed/core/model';
+import { presets } from './presets.js';
+import { RunManager } from './runs.js';
+import { createApp } from './server.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const DATA = path.resolve(HERE, '../.data');
+mkdirSync(DATA, { recursive: true });
+
+const mode = process.env.ENGINE_PROVIDER ?? 'bedrock';
+const recording = path.resolve(HERE, '..', process.env.ENGINE_RECORDING ?? 'recordings/engine.jsonl');
+const refuse: ModelProvider = {
+  complete: async () => {
+    throw new Error('Replay mode has no recording for this request. Record it first with ENGINE_PROVIDER=record.');
+  },
+};
+const provider: ModelProvider =
+  mode === 'replay'
+    ? new RecordingProvider(refuse, recording, 'replay')
+    : mode === 'record'
+      ? new RecordingProvider(new BedrockProvider(), recording, 'record-missing')
+      : new BedrockProvider();
+
+const list = presets();
+const runs = new RunManager(new EventStore(path.join(DATA, 'possessed.db')), provider, list);
+const port = Number(process.env.PORT ?? 3300);
+createApp({ runs, presets: list, mode, voiceCacheDir: path.join(DATA, 'voices') }).listen(port, () => {
+  console.log(`Possessed: http://localhost:${port}/  (engine: ${mode}${mode === 'bedrock' ? '' : `, ${recording}`})`);
+});

@@ -172,7 +172,14 @@ async function main(): Promise<void> {
   });
   
   // Create HTTP server
-  const app = createServer({ agentCore });
+  const observer = process.env.POSSESSED_OBSERVER === '1';
+  const app = createServer({
+    agentCore,
+    sessionManager,
+    mode: env.MODE,
+    providerDescription,
+    outbox: observer ? (sessionId) => toolExecutor.getSessionEmails(sessionId) : undefined,
+  });
   
   // Start server
   app.listen(env.PORT, () => {
@@ -182,6 +189,8 @@ async function main(): Promise<void> {
     console.log(`Model Provider:  ${providerDescription}`);
     console.log(`Port:            ${env.PORT}`);
     console.log(`Endpoint:        POST http://localhost:${env.PORT}/api/agent/stream`);
+    console.log(`Chat page:       http://localhost:${env.PORT}/`);
+    console.log(`Observer:        ${observer ? 'on (GET /api/session/:id/outbox)' : 'off (set POSSESSED_OBSERVER=1)'}`);
     console.log('━'.repeat(50));
     console.log('\nServer ready for requests...\n');
   });

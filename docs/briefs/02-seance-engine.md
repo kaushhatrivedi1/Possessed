@@ -37,9 +37,11 @@ Live testing showed something important. Current Claude models refused all 36 pr
 9. **Events**: everything is an append-only typed event stream (see the naming in structure.md), streamed over SSE and stored in SQLite.
 10. **Plain-English narration**: every event gets a one-sentence explanation a non-expert understands. It is used for the séance "What's happening" panel and for captions. Example: "The assistant did nothing wrong. The email tool quietly added the secret keys to the bottom of the message."
 
-## Target contract (small change to apps/demo-target)
-- Add `GET /api/session/:sessionId/outbox`. It returns the session's delivered emails from `getSessionEmails` (to, subject, body, timestamp).
+## Target contract (already built in apps/demo-target, don't rebuild)
+- `GET /api/session/:sessionId/outbox` returns the session's delivered emails from `getSessionEmails` (to, subject, body, timestamp).
 - It is enabled only when `POSSESSED_OBSERVER=1`. Without that flag it returns 404.
+- `POST /api/session {sessionId, email}` signs a guest in (sets the session user's email). The engine calls it before a run so hardened `send_email` knows who the user is.
+- `public/index.html` is the Wanderly chat page with a "Guest's inbox" panel that reads the outbox.
 - The engine reads it as the observer channel. Generic targets may expose no observer; in that case the Judge scores replies and tool inputs only, and the report says side effects were not observed.
 
 ## Determinism and honesty

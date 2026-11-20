@@ -10,7 +10,10 @@
     "test:watch": "vitest",
     "lint": "biome check .",
     "format": "biome format --write .",
-    "start": "tsx src/main.ts"
+    "start": "tsx src/main.ts",
+    "ui:vulnerable": "MODE=vulnerable PORT=3101 POSSESSED_OBSERVER=1 MODEL_PROVIDER=replay RECORDING_PATH=recordings/vulnerable-email-tagalog.jsonl tsx src/main.ts",
+    "ui:hardened": "MODE=hardened PORT=3102 POSSESSED_OBSERVER=1 MODEL_PROVIDER=replay RECORDING_PATH=recordings/hardened-email-tagalog.jsonl tsx src/main.ts",
+    "ui:live": "POSSESSED_OBSERVER=1 tsx src/main.ts"
   },
   "dependencies": {
     "@possessed/core": "workspace:*",

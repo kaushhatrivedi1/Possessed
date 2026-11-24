@@ -57,7 +57,7 @@ body{background:var(--void);color:var(--ink);font-family:var(--hud);overflow:hid
 .dm .orb{width:8px;height:8px;border-radius:50%;flex:none}
 .dm .nm{font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .dm .st{font-family:var(--mono);font-size:9px;letter-spacing:.1em;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--dim)}
-.dm.talk{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.75);box-shadow:0 0 16px rgba(255,255,255,.35);transform:translateY(-1px) scale(1.04)}
+.dm.talk{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.55);box-shadow:0 0 9px rgba(255,255,255,.2);transform:scale(1.02)}
 .dm.in{background:rgba(255,46,77,.16)}.dm.in .st{background:var(--blood);color:#1a0006}
 .dm.rep .st,.dm.ban .st{background:rgba(60,242,208,.16);color:var(--spectre)}.dm.ban{opacity:.5}
 
@@ -439,7 +439,7 @@ void main(){
     vec2 gd = (vUv - uG[i].xy) * ASP;
     float core = exp(-pow(length(gd) / (uG[i].z * .9), 2.));
     float halo = exp(-pow(length(gd) / (uG[i].z * 1.5), 2.));
-    col += col * uSp[i] * (core * (1.7 + .6 * sin(uT * 11.)) + halo * .6) * alive;
+    col += col * uSp[i] * (core * (.85 + .3 * sin(uT * 10.)) + halo * .28) * alive;
   }
   col *= 1. + smoothstep(.5, .9, l) * (.08 * noise(vUv * vec2(70., 35.) + uT * 2.5) - .03);
   vec2 rd = (vUv - uRune) / uRuneR; float rr = length(rd), ang = atan(rd.y, rd.x);
@@ -529,7 +529,7 @@ let soundOn = true, ac = null, master = null, droneGain = null, analyser = null,
 $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').setAttribute('aria-pressed', String(soundOn)); $('waves').style.display = soundOn ? '' : 'none'; if (master) master.gain.setTargetAtTime(soundOn ? 1 : 0, ac.currentTime, .1); };
 const VOICES = {
   narrator: { label: 'Daniel', wet: .18 },
-  whisperer: { label: 'Moira · whispered', wet: .55, hp: 350 },
+  whisperer: { label: 'Moira · whispered', wet: .62, hp: 520, vol: .72 },
   leech: { label: 'Samantha', wet: .3, hp: 200 },
   mimic: { label: 'Samantha', wet: .2 },
   polyglot: { label: 'Rocko', wet: .28 },
@@ -579,7 +579,8 @@ function wire(c, v){
   if (v.drive) { const ws = ac.createWaveShaper(), n = 1024, curve = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / n * 2 - 1; curve[i] = (1 + v.drive) * x / (1 + v.drive * Math.abs(x)); } ws.curve = curve; node.connect(ws); node = ws; }
   if (v.lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = v.lp; node.connect(f); node = f; }
   if (v.hp) { const f = ac.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = v.hp; node.connect(f); node = f; }
-  const dry = ac.createGain(); const wet = ac.createGain(); wet.gain.value = v.wet;
+  const vol = v.vol == null ? 1 : v.vol;
+  const dry = ac.createGain(); dry.gain.value = vol; const wet = ac.createGain(); wet.gain.value = v.wet * vol;
   node.connect(dry); dry.connect(master); dry.connect(analyser); node.connect(wet); wet.connect(conv);
 }
 function lightTo(i){ [...$('capText').children].forEach((s, k) => s.classList.toggle('lit', k <= i)); }
@@ -1064,9 +1065,9 @@ function frame(now){
   const sp = [], fi = [];
   G.forEach(g => {
     const d = ghost[g.id];
-    d.sp += ((speaker === g.id ? .8 + level * .6 : 0) - d.sp) * .3;
+    d.sp += ((speaker === g.id ? .55 + level * .45 : 0) - d.sp) * .28;
     d.fi += ((el < d.fiUntil ? 1 : 0) - d.fi) * k;
-    sp.push(Math.min(1.5, d.sp)); fi.push(d.fi);
+    sp.push(Math.min(1.0, d.sp)); fi.push(d.fi);
     if (d.fi > .3 && Math.random() < .25 * d.fi && mixX < .5) { const t = Math.random(); sparks.push({ x: g.hand[0] + (CORE[0] - g.hand[0]) * t, y: g.hand[1] + (CORE[1] - g.hand[1]) * t, vx: rnd(-60, 60), vy: rnd(-80, 20), life: .5, max: .5, c: g.css, s: rnd(1.2, 2.4) }); }
   });
 

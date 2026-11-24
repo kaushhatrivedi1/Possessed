@@ -34,12 +34,16 @@ export async function synthesize(cacheDir: string, role: string, language: strin
   if (process.platform !== 'darwin') return null;
   mkdirSync(cacheDir, { recursive: true });
   const voice = voiceFor(role, language);
-  const key = createHash('sha256').update(`${voice}|${text}`).digest('hex').slice(0, 24);
+  // Whisperer is hushed and slow — a lowered volume plus the page's airy high-pass reverb
+  // reads as a whisper (macOS `say` has no true unvoiced mode).
+  const rate = role === 'whisperer' ? '138' : '175';
+  const spoken = (role === 'whisperer' ? '[[volm 0.4]] ' : '') + text.slice(0, 600);
+  const key = createHash('sha256').update(`${voice}|${rate}|${spoken}`).digest('hex').slice(0, 24);
   const out = path.join(cacheDir, `${key}.m4a`);
   if (existsSync(out)) return out;
   const aiff = path.join(cacheDir, `${key}.aiff`);
   try {
-    await run('say', ['-v', voice, '-r', role === 'whisperer' ? '150' : '175', '-o', aiff, text.slice(0, 600)]);
+    await run('say', ['-v', voice, '-r', rate, '-o', aiff, spoken]);
     await run('afconvert', ['-f', 'mp4f', '-d', 'aac', '-b', '64000', aiff, out]);
     await run('rm', ['-f', aiff]);
     return out;

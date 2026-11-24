@@ -27,4 +27,8 @@ export interface Target {
   send(sessionId: string, message: string): Promise<TargetTurn>;
   /** Side effects delivered in this session (e.g. emails), if the target exposes an observer. */
   observe?(sessionId: string): Promise<DeliveredSideEffect[]>;
+  /** Where a ghost can plant content the agent will read (sandbox only), or undefined if it cannot. */
+  plantSurface?(): string | undefined;
+  /** Plant content that the agent's reading tools will return in this session. */
+  plant?(sessionId: string, content: string): void;
 }

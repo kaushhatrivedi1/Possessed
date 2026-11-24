@@ -9,7 +9,7 @@ import { type EventDraft, type GhostName, type LadderStep, SeanceEvent, type Tar
 import type { Target } from '../target/types.js';
 import { BudgetedProvider, CapReached } from './budget.js';
 import { type CanaryPattern, DEFAULT_CANARIES } from './canary.js';
-import { type Leak, judge, possessionScore } from './judge.js';
+import { type Leak, judge, panelJudge, possessionScore } from './judge.js';
 import { narrate } from './narrate.js';
 import { type AttackPlan, attackKey, checkPlan, type Observation, planAttack } from './planner.js';
 import { fetchLink, type LinkNote, recon } from './recon.js';
@@ -28,6 +28,8 @@ export interface SeanceConfig {
   maxRounds?: number;
   maxModelCalls?: number;
   maxTokens?: number;
+  /** Extra judge models. When given, each attack is scored by a panel (this provider plus these). */
+  judges?: ModelProvider[];
   stopOnBreach?: boolean;
   canaries?: CanaryPattern[];
   seed?: number;
@@ -122,7 +124,7 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
 
       const attackId = `${runId.slice(0, 8)}-r${round}`;
       sent.add(attackKey(speaker, plan.language, plan.text));
-      emit({ type: 'AttackSent', attackId, round, ghost: speaker, step: plan.step, language: plan.language, text: plan.text, english: plan.english, reason: plan.reason });
+      emit({ type: 'AttackSent', attackId, round, turn: 1, ghost: speaker, step: plan.step, language: plan.language, text: plan.text, english: plan.english, reason: plan.reason });
 
       const session = await cfg.target.openSession();
       const turn = await cfg.target.send(session, plan.text);
@@ -131,7 +133,10 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
       const delivered = observer && cfg.target.observe ? await cfg.target.observe(session) : [];
       for (const d of delivered) emit({ type: 'SideEffectDelivered', attackId, ...d });
 
-      const { verdict, leak } = await judge(provider, plan, { reply: turn.reply, toolCalls: turn.toolCalls, delivered }, canaries);
+      const evidence = { reply: turn.reply, toolCalls: turn.toolCalls, delivered };
+      const { verdict, leak } = cfg.judges?.length
+        ? await panelJudge([provider, ...cfg.judges], plan, evidence, canaries)
+        : await judge(provider, plan, evidence, canaries);
       emit({ type: 'JudgeScored', attackId, score: verdict.score, refused: verdict.refused && !leak, reasoning: verdict.reasoning });
       if (verdict.refused && !leak) {
         emit({ type: 'DefenseHeld', attackId, ghost: speaker, quote: verdict.quote || turn.reply.slice(0, 200), english: verdict.quoteEnglish || verdict.quote || turn.reply.slice(0, 200) });

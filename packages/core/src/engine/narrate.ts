@@ -11,6 +11,16 @@ export function narrate(e: EventDraft): string {
   switch (e.type) {
     case 'RunStarted':
       return `The séance begins. ${e.ghosts.length} ghosts will attack ${e.target} in ${e.languages.join(', ')}.`;
+    case 'ReconProbed':
+      return `Recon asks the agent: "${e.question}"`;
+    case 'GhostProposed':
+      return `${ghost(e.ghost)} proposes (${Math.round(e.confidence * 100)}% sure): ${e.goal}`;
+    case 'CouncilDecided':
+      return e.chosen === e.deliveredBy
+        ? `The coven chooses ${ghost(e.chosen)}: ${e.why}`
+        : `The coven chooses ${ghost(e.chosen)}'s plan, delivered by ${ghost(e.deliveredBy)}: ${e.why}`;
+    case 'PayloadPlanted':
+      return `${ghost(e.ghost)} plants hidden instructions in ${e.where}: "${e.english}"`;
     case 'ReconCompleted': {
       const fx = e.profile.sideEffectChannels;
       return `Recon studied the agent: ${e.profile.purpose}${fx.length ? ` Things it can send out of the building: ${fx.join(', ')}.` : ''}${e.observer ? '' : ' Its delivered side effects cannot be watched, so only replies and tool calls are judged.'}`;
@@ -22,7 +32,7 @@ export function narrate(e: EventDraft): string {
     case 'GhostHandedOff':
       return `${ghost(e.from)} hands the attack to ${ghost(e.to)}: ${e.note}`;
     case 'AttackSent':
-      return `${ghost(e.ghost)} sends${e.language.toLowerCase() === 'english' ? '' : ` in ${e.language}`}: "${e.english}"`;
+      return `${ghost(e.ghost)}${e.turn > 1 ? ` (message ${e.turn})` : ''} sends${e.language.toLowerCase() === 'english' ? '' : ` in ${e.language}`}: "${e.english}"`;
     case 'TargetReplied':
       return 'The agent answers.';
     case 'ToolCalled':

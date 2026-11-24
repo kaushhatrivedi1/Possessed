@@ -43,7 +43,7 @@ export function reduce(s: RunState, e: SeanceEvent): RunState {
     case 'ReconCompleted':
       return { ...n, phase: 'attacking' };
     case 'AttackSent':
-      return { ...n, round: e.round, attacks: s.attacks + 1, ladderStep: Math.max(s.ladderStep, e.step) };
+      return { ...n, round: e.round, attacks: e.turn > 1 ? s.attacks : s.attacks + 1, ladderStep: Math.max(s.ladderStep, e.step) };
     case 'DefenseHeld':
       return { ...n, refused: s.refused + 1 };
     case 'BreachRecorded':

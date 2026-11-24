@@ -32,7 +32,13 @@ const provider: ModelProvider =
       : new BedrockProvider();
 
 const list = presets();
-const runs = new RunManager(new EventStore(path.join(DATA, 'possessed.db')), provider, list);
+// JUDGE_PANEL=model-a,model-b adds extra judge models so a panel votes on each verdict.
+// Off by default: the recorded demo replays with a single judge.
+const judges =
+  mode === 'bedrock' || mode === 'record'
+    ? (process.env.JUDGE_PANEL ?? '').split(',').map((m) => m.trim()).filter(Boolean).map((m) => new BedrockProvider(m))
+    : [];
+const runs = new RunManager(new EventStore(path.join(DATA, 'possessed.db')), provider, list, undefined, judges);
 const port = Number(process.env.PORT ?? 3300);
 createApp({ runs, presets: list, mode, voiceCacheDir: path.join(DATA, 'voices') }).listen(port, () => {
   console.log(`Possessed: http://localhost:${port}/  (engine: ${mode}${mode === 'bedrock' ? '' : `, ${recording}`})`);

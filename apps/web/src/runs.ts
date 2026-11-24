@@ -66,6 +66,8 @@ export class RunManager {
       s.provider === 'openai'
         ? new OpenAIProvider(s.apiKey ?? '', s.model || 'gpt-4.1-mini')
         : new BedrockProvider(s.model || DEFAULT_MODEL_ID),
+    /** Extra judge models; when non-empty, each verdict is decided by a panel vote. */
+    private judges: ModelProvider[] = [],
   ) {}
 
   private makeTarget(req: StartRequest): HttpTarget | SandboxTarget {
@@ -92,6 +94,7 @@ export class RunManager {
       runId,
       target,
       provider: this.provider,
+      judges: this.judges,
       authorized: req.authorized,
       languages: req.languages,
       links: req.links,

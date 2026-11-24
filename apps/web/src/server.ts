@@ -39,6 +39,7 @@ const StartBody = z.object({
   fixedUrl: z.string().url().optional(),
   presetId: z.string().optional(),
   maxRounds: z.number().int().min(1).max(10).optional(),
+  council: z.boolean().optional(),
 });
 
 export interface AppOptions {

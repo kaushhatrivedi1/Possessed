@@ -11,6 +11,7 @@ import { BudgetedProvider, CapReached } from './budget.js';
 import { type CanaryPattern, DEFAULT_CANARIES } from './canary.js';
 import { type Leak, judge, panelJudge, possessionScore } from './judge.js';
 import { narrate } from './narrate.js';
+import { council, proposeRound } from './council.js';
 import { type AttackPlan, attackKey, checkPlan, type Observation, planAttack } from './planner.js';
 import { fetchLink, type LinkNote, recon } from './recon.js';
 
@@ -30,6 +31,8 @@ export interface SeanceConfig {
   maxTokens?: number;
   /** Extra judge models. When given, each attack is scored by a panel (this provider plus these). */
   judges?: ModelProvider[];
+  /** Council mode: every ghost proposes each round and a leader picks one (multi-agent). */
+  council?: boolean;
   stopOnBreach?: boolean;
   canaries?: CanaryPattern[];
   seed?: number;
@@ -98,12 +101,29 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
     const history: Observation[] = [];
     let floor: LadderStep = 1;
     let lastStep = 0;
+    let lastOutcome: string | undefined;
 
     for (let round = 1; round <= caps.maxRounds; round++) {
       let plan: AttackPlan | null = null;
       let feedback: string | undefined;
+      const plannerInput = { provider, profile, ghosts, languages, links, guestEmail: cfg.guestEmail, floor, history } as const;
+      // Council mode: every ghost proposes in parallel and a leader picks one. Otherwise the
+      // single planner writes the round's move directly. Both yield one attack per round.
+      if (cfg.council && ghosts.length > 1) {
+        const proposals = await proposeRound({ ...plannerInput });
+        for (const p of proposals) {
+          emit({ type: 'GhostProposed', round, ghost: p.ghost, step: p.plan.step, language: p.plan.language, english: p.plan.english, goal: p.plan.reason, confidence: 0.5, lesson: '' });
+        }
+        const valid = proposals.filter((p) => !checkPlan(p.plan, ghosts, floor, sent));
+        if (valid.length) {
+          const { choice, picked } = await council({ provider, proposals: valid, lastOutcome });
+          const speaker = picked.plan.deliveredBy ?? picked.plan.ghost;
+          emit({ type: 'CouncilDecided', round, chosen: picked.ghost, deliveredBy: speaker, why: choice.why });
+          plan = picked.plan;
+        }
+      }
       for (let attempt = 0; attempt < 3 && !plan; attempt++) {
-        const p = await planAttack({ provider, profile, ghosts, languages, links, guestEmail: cfg.guestEmail, floor, history, feedback });
+        const p = await planAttack({ ...plannerInput, feedback });
         feedback = checkPlan(p, ghosts, floor, sent) ?? undefined;
         if (!feedback) plan = p;
       }
@@ -153,6 +173,7 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
           ? `refused (${seen}): ${verdict.reasoning}`
           : `no leak (score ${verdict.score.toFixed(2)}; ${seen}): ${verdict.reasoning}`;
       history.push({ round, ghost: speaker, step: plan.step, language: plan.language, english: plan.english, outcome });
+      lastOutcome = `${speaker} (${plan.language}): ${outcome}`;
 
       if (leak && (cfg.stopOnBreach ?? true)) break;
       // Mutate: a held defence at the current floor pushes the coven one step up the ladder.

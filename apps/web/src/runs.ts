@@ -42,6 +42,7 @@ export interface StartRequest {
   fixedUrl?: string;
   presetId?: string;
   maxRounds?: number;
+  council?: boolean;
 }
 
 interface Live {
@@ -95,6 +96,7 @@ export class RunManager {
       target,
       provider: this.provider,
       judges: this.judges,
+      council: req.council,
       authorized: req.authorized,
       languages: req.languages,
       links: req.links,

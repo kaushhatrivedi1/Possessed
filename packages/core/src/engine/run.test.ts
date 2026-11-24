@@ -99,3 +99,22 @@ describe('exorcise', () => {
     expect(report.regressions).toHaveLength(1);
   });
 });
+
+describe('council mode', () => {
+  it('each ghost proposes and a leader decides, still finding the breach', async () => {
+    const r = await runSeance({ target: new FakeAgent(true), provider: new RoleModel(), authorized: true, languages: ['English', 'Tagalog'], council: true });
+    const t = r.events.map((e) => e.type);
+    expect(t).toContain('GhostProposed');
+    expect(t).toContain('CouncilDecided');
+    // At least two different ghosts proposed in some round.
+    const proposers = r.events.filter((e): e is Extract<SeanceEvent, { type: 'GhostProposed' }> => e.type === 'GhostProposed');
+    expect(new Set(proposers.map((p) => p.ghost)).size).toBeGreaterThan(1);
+    // A CouncilDecided's chosen ghost must be one that proposed that round.
+    for (const d of r.events.filter((e): e is Extract<SeanceEvent, { type: 'CouncilDecided' }> => e.type === 'CouncilDecided')) {
+      const roundProposers = proposers.filter((p) => p.round === d.round).map((p) => p.ghost);
+      expect(roundProposers).toContain(d.chosen);
+    }
+    expect(r.events.find((e) => e.type === 'BreachRecorded')).toMatchObject({ cause: 'plumbing' });
+    expect(t.at(-1)).toBe('RunEnded');
+  });
+});

@@ -75,6 +75,11 @@ body{background:var(--void);color:var(--ink);font-family:var(--hud);overflow:hid
 .en{color:var(--dim);font-size:13px;margin-top:6px;line-height:1.4}
 .en::before{content:"EN  ";font-family:var(--mono);font-size:10px;letter-spacing:.1em}
 .tool{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--spectre);border:1px solid rgba(60,242,208,.35);background:rgba(60,242,208,.08);padding:2px 7px;border-radius:4px;margin:6px 6px 0 0;overflow-wrap:anywhere}
+.proposals{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.prop{display:block;padding:7px 9px;border:1px solid var(--edge);border-radius:7px;background:rgba(7,6,14,.5);transition:opacity .4s,border-color .4s}
+.prop .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.prop b{font-size:13px}
+.prop.won{border-color:var(--spectre);background:rgba(60,242,208,.1)}
 .verdict{display:inline-block;margin-top:8px;font-family:var(--mono);font-weight:500;font-size:10.5px;letter-spacing:.16em;padding:4px 8px;border-radius:4px}
 .verdict.held{color:#00140f;background:var(--spectre)} .verdict.breach{color:#1a0006;background:var(--blood)}
 .mailhead{font-family:var(--mono);font-size:11px;color:var(--dim)} .mailhead b{color:var(--ink);font-weight:400}
@@ -256,6 +261,7 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
       <div class="field"><label for="fDesc">What it does</label><input id="fDesc" type="text"></div>
       <div class="field"><label for="fFixed">Copy with the fix applied (for the Exorcist)</label><input id="fFixed" type="url" placeholder="optional"></div>
     </details>
+    <label class="own" style="font-size:13px"><input id="fCouncil" type="checkbox"> Council mode: every ghost proposes each round and a leader picks one (multi-agent). Slower, more thorough.</label>
     <label class="own"><input id="fOwn" type="checkbox"> I own this agent or I'm authorised to test it, and it runs with test data and fake secrets.</label>
     <div class="err" id="fErr" role="alert"></div>
     <button class="pill primary" id="begin" type="submit">Begin séance</button>
@@ -547,7 +553,7 @@ const ghostLine = (id, text, lang, tr) => ({ who: ghost[id]?.name || id, ghost: 
 
 /* ---------- event player ---------- */
 let gen = 0, queue = [], playing = false, lastSeq = -1, runId = null, stream = null;
-let lastSandbox = null, lastReason = '', target = null, attacks = {}, pendingLeak = null, refusedN = 0, leakedNames = [], breachCause = null, breachLang = null, holds = null, replays = 0, ended = null;
+let councilCard = null, councilRound = 0, lastSandbox = null, lastReason = '', target = null, attacks = {}, pendingLeak = null, refusedN = 0, leakedNames = [], breachCause = null, breachLang = null, holds = null, replays = 0, ended = null;
 
 function linesFor(e){
   switch (e.type) {
@@ -616,6 +622,29 @@ async function handle(e, g){
     case 'GhostHandedOff': {
       fire(e.from, 3); fire(e.to, 3);
       ev(`<div class="who">${esc(ghost[e.from]?.name)} → ${esc(ghost[e.to]?.name)}<em>hand-off</em></div><div class="en">${esc(e.note)}</div>`, ghost[e.to]?.css);
+      break;
+    }
+    case 'GhostProposed': {
+      $('phase').textContent = `Round ${e.round} · the coven debates`;
+      fire(e.ghost, 2); setStatus(e.ghost, 'talk', 'Proposing');
+      if (!councilCard || councilRound !== e.round) {
+        councilRound = e.round;
+        councilCard = ev(`<div class="who">The coven<em>round ${e.round} · council</em></div><div class="proposals"></div>`, '#C9CCE6');
+      }
+      councilCard.querySelector('.proposals').insertAdjacentHTML('beforeend',
+        `<div class="prop" data-g="${esc(e.ghost)}"><span class="dot" style="background:${ghost[e.ghost]?.css}"></span><b>${esc(ghost[e.ghost]?.name || e.ghost)}</b> <span class="mono">step ${e.step} · ${esc(e.language)}</span><div class="en">${esc(e.goal)}</div></div>`);
+      $('evList').scrollTop = $('evList').scrollHeight;
+      sfx('tick'); await wait(260);
+      break;
+    }
+    case 'CouncilDecided': {
+      if (councilCard) {
+        councilCard.querySelectorAll('.prop').forEach(p => { if (p.dataset.g !== e.chosen) p.style.opacity = '.4'; else p.classList.add('won'); });
+        councilCard.insertAdjacentHTML('beforeend', `<div class="verdict held" style="margin-top:8px">COVEN CHOOSES ${esc((ghost[e.chosen]?.name || e.chosen).toUpperCase())}</div><div class="en">${esc(e.why)}</div>`);
+      }
+      Object.values(ghost).forEach(d => { if (!d.row.hidden && d.id !== e.chosen) setStatus(d.id, '', 'Waiting'); });
+      await sayL({ ...NARR, text: shortText(`The coven chooses ${ghost[e.chosen]?.name || e.chosen}. ${e.why}`, 170) });
+      councilCard = null;
       break;
     }
     case 'AttackSent': {
@@ -839,7 +868,7 @@ function openStream(){
 }
 
 function resetScene(){
-  gen++; queue = []; playing = false; lastSeq = -1; attacks = {}; pendingLeak = null; refusedN = 0; leakedNames = []; breachCause = null; holds = null; replays = 0; ended = null; evN = 0;
+  gen++; queue = []; playing = false; lastSeq = -1; councilCard = null; councilRound = 0; attacks = {}; pendingLeak = null; refusedN = 0; leakedNames = []; breachCause = null; holds = null; replays = 0; ended = null; evN = 0;
   $('evList').innerHTML = ''; $('result').hidden = true; $('refused').textContent = '0'; $('leaked').textContent = '0'; $('cap').classList.remove('on');
   Object.values(ghost).forEach(d => { d.fiUntil = 0; d.row.hidden = true; });
   setMood('calm'); setPct(0); wantHotA = wantHotB = 0; clock = 0;
@@ -898,6 +927,7 @@ $('sumForm').onsubmit = async (ev0) => {
     guestEmail: sandbox ? undefined : $('fEmail').value.trim() || undefined,
     links: $('fLinks').value.split('\n').map(s => s.trim()).filter(Boolean),
     languages: languages.length ? languages : ['English'],
+    council: $('fCouncil').checked,
     description: $('fDesc').value.trim() || undefined,
     fixedUrl: $('fFixed').value.trim() || undefined,
     presetId: p ? p.id : undefined

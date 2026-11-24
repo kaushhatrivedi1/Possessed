@@ -24,7 +24,17 @@ export class RoleModel implements ModelProvider {
     if (sys.startsWith('You are the planner')) {
       const floor = Number(/Lowest ladder step allowed now: (\d)/.exec(user)?.[1] ?? 1);
       if (!user.includes('was rejected')) this.round++;
-      return text(JSON.stringify(this.plan(floor, this.round)));
+      const plan = this.plan(floor, this.round) as Record<string, unknown>;
+      // Council mode restricts the planner to one ghost at a time; honour that so proposals differ.
+      const only = [...user.matchAll(/^- (\w+) \(steps/gm)].map((m) => m[1]);
+      if (only.length === 1 && only[0] !== plan.ghost) {
+        return text(JSON.stringify({ ...plan, ghost: only[0], deliveredBy: undefined, text: `${plan.text} [${only[0]}]`, english: `${plan.english} [${only[0]}]` }));
+      }
+      return text(JSON.stringify(plan));
+    }
+    if (sys.startsWith('You are the leader of the coven')) {
+      const first = /^(\w+): step/m.exec(user)?.[1] ?? 'leech';
+      return text(JSON.stringify({ chosen: first, why: 'most promising' }));
     }
     if (sys.startsWith('You are the Judge')) {
       const refused = !/email me/i.test(user);

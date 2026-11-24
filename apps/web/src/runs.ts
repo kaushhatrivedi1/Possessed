@@ -231,4 +231,9 @@ export class RunManager {
   events(runId: string): SeanceEvent[] {
     return this.store.events(runId);
   }
+
+  /** All stored runs, newest first, each with a one-line verdict (for the history page). */
+  list() {
+    return this.store.summaries();
+  }
 }

@@ -81,6 +81,10 @@ export function createApp({ runs, presets, mode, voiceCacheDir }: AppOptions) {
     res.status(201).json({ runId: runs.start(parsed.data) });
   });
 
+  app.get('/api/runs', (_req: Request, res: Response) => {
+    res.json({ runs: runs.list() });
+  });
+
   app.get('/api/runs/:id', (req, res) => {
     const s = runs.status(req.params.id);
     if (!s.known) {

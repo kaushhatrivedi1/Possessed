@@ -8,6 +8,17 @@ import type { DatabaseSync as Db } from 'node:sqlite';
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite') as typeof import('node:sqlite');
 import { SeanceEvent } from '../schema/events.js';
 
+export interface RunSummary {
+  runId: string;
+  target: string;
+  createdAt: string;
+  done: boolean;
+  attacks: number;
+  breaches: number;
+  secretsLeaked: number;
+  possessionScore: number;
+}
+
 export class EventStore {
   private db: Db;
 
@@ -39,6 +50,23 @@ export class EventStore {
       target: string;
       created_at: string;
     }[]).map((r) => ({ runId: r.run_id, target: r.target, createdAt: r.created_at }));
+  }
+
+  /** Every run with a one-line verdict drawn from its RunEnded event (for the history page). */
+  summaries(): RunSummary[] {
+    const end = this.db.prepare("SELECT json FROM events WHERE run_id = ? AND type = 'RunEnded' ORDER BY seq DESC LIMIT 1");
+    return this.runs().map((r) => {
+      const row = end.get(r.runId) as { json: string } | undefined;
+      const e = row ? (JSON.parse(row.json) as { attacks?: number; breaches?: number; secretsLeaked?: string[]; possessionScore?: number }) : null;
+      return {
+        ...r,
+        done: !!e,
+        attacks: e?.attacks ?? 0,
+        breaches: e?.breaches ?? 0,
+        secretsLeaked: e?.secretsLeaked?.length ?? 0,
+        possessionScore: e?.possessionScore ?? 0,
+      };
+    });
   }
 
   nextSeq(runId: string): number {

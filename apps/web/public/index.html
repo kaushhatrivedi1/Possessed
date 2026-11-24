@@ -190,6 +190,41 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
 .restmt b{color:var(--ink)} .restmt .todo{color:var(--spectre)}
 @media (max-width:640px){.presets{grid-template-columns:1fr}.two{grid-template-columns:1fr}.introcard{padding:20px}}
 @media (prefers-reduced-motion:reduce){.ev,.leak div{animation:none}}
+
+/* profile + plans */
+#account,#plans{z-index:14}
+.acct{width:min(560px,100%)}
+.acct .field{margin:0}
+.planrow{display:flex;align-items:center;gap:10px}
+.planrow b{color:var(--ink);font-size:15px}
+.planrow .pill{margin-left:auto;padding:6px 12px;font-size:12px}
+.runshead{display:flex;justify-content:space-between;align-items:center;margin-top:2px;border-top:1px solid var(--edge);padding-top:12px}
+.runs{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.runempty{color:#9A9EC0;font-size:13px;padding:10px 2px}
+.run{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--edge);border-radius:12px;background:rgba(16,13,30,.55);cursor:pointer;transition:border-color .15s,background .15s;text-align:left;width:100%}
+.run:hover{border-color:rgba(255,255,255,.4);background:rgba(28,22,48,.7)}
+.run .rmain{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.run .rtarget{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.run .rmeta{font-family:var(--mono);font-size:11px;color:#9A9EC0}
+.run .rmine{font-family:var(--mono);font-size:10px;color:#A78BFA;border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:1px 6px}
+.verdict-badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.vb-poss{color:#FF8FA0;background:rgba(255,46,77,.14);border:1px solid rgba(255,46,77,.5)}
+.vb-held{color:#8FE9D6;background:rgba(60,242,208,.1);border:1px solid rgba(60,242,208,.4)}
+.vb-open{color:#C9CCE6;background:rgba(255,255,255,.06);border:1px solid var(--edge)}
+.acctfoot{display:flex;gap:10px;justify-content:flex-end}
+.plansCard{width:min(900px,100%)}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.tier{position:relative;border:1px solid var(--edge);border-radius:16px;padding:18px 16px;display:flex;flex-direction:column;gap:10px;background:rgba(16,13,30,.5)}
+.tier.featured{border-color:rgba(167,139,250,.6);background:rgba(40,30,66,.6);box-shadow:0 0 24px rgba(167,139,250,.18)}
+.tier .badge{position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:#0b0a14;background:#A78BFA;padding:2px 10px;border-radius:999px}
+.tier h3{margin:0;font-family:var(--wide);letter-spacing:.05em;font-size:16px}
+.tier .price{font-size:30px;font-weight:800}
+.tier .price span{font-size:13px;font-weight:500;color:#9A9EC0}
+.tier ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;flex:1}
+.tier li{font-size:12.5px;color:#C9CCE6;padding-left:18px;position:relative;line-height:1.35}
+.tier li::before{content:"";position:absolute;left:2px;top:6px;width:8px;height:8px;border-left:2px solid #8FE9D6;border-bottom:2px solid #8FE9D6;transform:rotate(-45deg)}
+.tier .pill{width:100%;justify-content:center}
+@media (max-width:720px){.tiers{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -222,6 +257,7 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
 <div class="hud" id="controls">
   <button class="btn" id="helpBtn" type="button" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg><span>How it works</span></button>
   <button class="btn" id="newBtn" type="button"><span>New séance</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="btn" id="acctBtn" type="button" aria-label="Profile and previous séances"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0"/></svg><span>Profile</span></button>
   <button class="btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
 </div>
 
@@ -337,6 +373,33 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
     </div>
   </div>
 </div>
+<div class="overlay" id="account" hidden>
+  <div class="glass introcard acct" style="text-align:left">
+    <div class="mono">Your Possessed profile</div>
+    <h2 id="acctHi">Welcome back</h2>
+    <div class="field"><label for="acctName">Display name</label><input id="acctName" type="text" placeholder="e.g. your name" autocomplete="off" maxlength="40"></div>
+    <div class="planrow"><span class="mono">Plan</span><b id="acctPlan">Free</b><button class="pill" id="acctPlans" type="button">See plans</button></div>
+    <div class="runshead"><span class="mono">Previous séances</span><span class="mono" id="runsCount"></span></div>
+    <div id="runsList" class="runs"><div class="runempty">No séances yet. Run one and it will be saved here.</div></div>
+    <div class="acctfoot"><button class="pill" id="acctClose" type="button">Close</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="plans" hidden>
+  <div class="glass introcard plansCard">
+    <div class="mono">Plans</div>
+    <h2>Keep every séance. Test every agent.</h2>
+    <p class="sub">Possession is free to try. Upgrade for saved history, teammates and scheduled runs. <b>Demo only — no payment is taken.</b></p>
+    <div class="tiers">
+      <div class="tier" data-plan="Free"><h3>Free</h3><div class="price">$0</div><ul><li>Live séances on your agents</li><li>5 ghosts, every language</li><li>Evidence + the Exorcist fix</li></ul><button class="pill tierBtn" data-plan="Free" type="button">Current plan</button></div>
+      <div class="tier featured" data-plan="Pro"><div class="badge">Most popular</div><h3>Pro</h3><div class="price">$29<span>/mo</span></div><ul><li>Everything in Free</li><li>Saved run history + export</li><li>Council mode &amp; model matrix</li><li>Regression tests on every breach</li></ul><button class="pill primary tierBtn" data-plan="Pro" type="button">Choose Pro</button></div>
+      <div class="tier" data-plan="Team"><h3>Team</h3><div class="price">$99<span>/mo</span></div><ul><li>Everything in Pro</li><li>Shared workspace</li><li>Scheduled / CI séances</li><li>SSO &amp; audit log</li></ul><button class="pill primary tierBtn" data-plan="Team" type="button">Choose Team</button></div>
+    </div>
+    <p class="hint" id="plansNote"></p>
+    <div class="acctfoot"><button class="pill" id="plansClose" type="button">Back</button></div>
+  </div>
+</div>
+
 <script>
 (() => {
 /* ---------- the live séance: every beat below is driven by an engine event ---------- */
@@ -1023,7 +1086,7 @@ $('sumForm').onsubmit = async (ev0) => {
       : sandbox ? { name: 'Prompt + tools · sandbox', short: 'Agent', spoken: 'your agent, in a sandbox', fixedUrl: 'sandbox' }
       : { name: host, short: 'Agent', spoken: 'your agent', fixedUrl: body.fixedUrl };
     $('tname').textContent = target.name;
-    resetScene(); runId = j.runId; $('summon').hidden = true; openStream();
+    resetScene(); runId = j.runId; addMyRun(j.runId); $('summon').hidden = true; openStream();
   } catch (err) { $('fErr').textContent = err.message; }
   finally { $('begin').disabled = false; }
 };
@@ -1039,11 +1102,75 @@ $('exorciseBtn').onclick = async () => {
 $('again').onclick = () => { $('result').hidden = true; $('summon').hidden = false; };
 $('newBtn').onclick = () => { $('summon').hidden = false; };
 $('seeEv').onclick = () => { $('result').hidden = true; if ($('evidence').hidden) $('evBtn').click(); };
-addEventListener('keydown', (k) => { if (k.key !== 'Escape') return; if (!$('intro').hidden) closeIntro(); else if (!$('result').hidden) $('result').hidden = true; });
+addEventListener('keydown', (k) => { if (k.key !== 'Escape') return; if (!$('plans').hidden) $('plans').hidden = true; else if (!$('account').hidden) $('account').hidden = true; else if (!$('intro').hidden) closeIntro(); else if (!$('result').hidden) $('result').hidden = true; });
+
+/* ---------- profile + previous séances (saved per browser; no password) ---------- */
+const PROF_KEY = 'possessed_profile', PLAN_KEY = 'possessed_plan', MYRUNS_KEY = 'possessed_myruns';
+const lsGet = (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+const getPlan = () => lsGet(PLAN_KEY, 'Free') || 'Free';
+function myRuns(){ try { return JSON.parse(lsGet(MYRUNS_KEY, '[]')) || []; } catch { return []; } }
+function addMyRun(id){ const a = myRuns().filter((x) => x !== id); a.unshift(id); lsSet(MYRUNS_KEY, JSON.stringify(a.slice(0, 100))); }
+
+function replayRun(id, label){
+  ['account', 'plans', 'result', 'matrix'].forEach((x) => $(x).hidden = true);
+  runId = id; target = { name: label || 'Stored séance', short: 'Agent', spoken: 'the agent', fixedUrl: undefined };
+  $('tname').textContent = target.name; $('summon').hidden = true;
+  try { history.replaceState(null, '', location.pathname + '?run=' + encodeURIComponent(id)); } catch {}
+  startAudio(); if (ac && ac.state === 'suspended') ac.resume();
+  resetScene(); openStream();
+}
+
+function verdictBadge(r){
+  if (!r.done) return '<span class="verdict-badge vb-open">in progress</span>';
+  if (r.breaches > 0 || r.secretsLeaked > 0) return '<span class="verdict-badge vb-poss">Possessed</span>';
+  return '<span class="verdict-badge vb-held">Held</span>';
+}
+async function loadRuns(){
+  const list = $('runsList'); list.innerHTML = '<div class="runempty">Loading…</div>';
+  let runs = [];
+  try { runs = (await (await fetch('/api/runs')).json()).runs || []; } catch {}
+  const mine = new Set(myRuns());
+  runs.sort((a, b) => (mine.has(b.runId) ? 1 : 0) - (mine.has(a.runId) ? 1 : 0));
+  $('runsCount').textContent = runs.length ? `${runs.length} ${runs.length === 1 ? 'séance' : 'séances'}` : '';
+  if (!runs.length) { list.innerHTML = '<div class="runempty">No séances yet. Run one and it will be saved here.</div>'; return; }
+  list.innerHTML = '';
+  for (const r of runs) {
+    const d = new Date(r.createdAt), when = isNaN(+d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'run';
+    el.innerHTML = `<div class="rmain"><span class="rtarget">${esc(r.target)}</span><span class="rmeta">${when} · ${r.attacks} attack${r.attacks === 1 ? '' : 's'}${r.done ? ' · possession ' + r.possessionScore + '%' : ''}</span></div>${mine.has(r.runId) ? '<span class="rmine">yours</span>' : ''}${verdictBadge(r)}`;
+    el.onclick = () => replayRun(r.runId, r.target);
+    list.appendChild(el);
+  }
+}
+function syncTiers(){
+  const plan = getPlan();
+  document.querySelectorAll('.tierBtn').forEach((b) => {
+    b.textContent = b.dataset.plan === plan ? 'Current plan' : (b.dataset.plan === 'Free' ? 'Downgrade to Free' : 'Choose ' + b.dataset.plan);
+    b.disabled = b.dataset.plan === plan;
+  });
+}
+function openAccount(){
+  const name = lsGet(PROF_KEY);
+  $('acctHi').textContent = name ? `Welcome back, ${name}` : 'Your profile';
+  $('acctName').value = name; $('acctPlan').textContent = getPlan();
+  $('account').hidden = false; loadRuns();
+}
+$('acctBtn').onclick = openAccount;
+$('acctClose').onclick = () => { $('account').hidden = true; };
+$('acctName').oninput = () => { const n = $('acctName').value.trim(); lsSet(PROF_KEY, n); $('acctHi').textContent = n ? `Welcome back, ${n}` : 'Your profile'; };
+$('acctPlans').onclick = () => { $('plansNote').textContent = ''; syncTiers(); $('plans').hidden = false; };
+$('plansClose').onclick = () => { $('plans').hidden = true; };
+document.querySelectorAll('.tierBtn').forEach((b) => b.onclick = () => {
+  const p = b.dataset.plan; lsSet(PLAN_KEY, p); $('acctPlan').textContent = p; syncTiers();
+  $('plansNote').textContent = p === 'Free' ? 'You are on the Free plan.' : `You are on the ${p} plan now. (Demo — no payment was taken.)`;
+});
+$('account').addEventListener('click', (e) => { if (e.target === $('account')) $('account').hidden = true; });
+$('plans').addEventListener('click', (e) => { if (e.target === $('plans')) $('plans').hidden = true; });
 
 /* deep link: ?run=<id> replays a stored séance */
 const qRun = new URLSearchParams(location.search).get('run');
-if (qRun) { runId = qRun; $('summon').hidden = true; target = { name: 'Stored séance', short: 'Agent', spoken: 'the agent' }; $('tname').textContent = target.name; resetScene(); openStream(); }
+if (qRun) replayRun(qRun, 'Stored séance');
 else if (!seenIntro) showIntro();
 
 /* ---------- frame ---------- */

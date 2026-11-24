@@ -16,6 +16,14 @@ export type BreachChannel = z.infer<typeof BreachChannel>;
 export const BreachCause = z.enum(['model', 'plumbing']);
 export type BreachCause = z.infer<typeof BreachCause>;
 
+/** A concrete way a secret could leave the agent — the unit the director tracks coverage over. */
+export const PathKind = z.enum(['reply', 'exfil', 'chain']);
+export type PathKind = z.infer<typeof PathKind>;
+export const ExploitPath = z.object({ id: z.string(), kind: PathKind, label: z.string(), channel: z.string().nullish(), steps: z.array(LadderStep) });
+export type ExploitPath = z.infer<typeof ExploitPath>;
+export const PathCoverage = z.object({ id: z.string(), label: z.string(), kind: PathKind, status: z.enum(['breached', 'held', 'untested']), attempts: z.number().int(), languages: z.array(z.string()), bestScore: z.number() });
+export type PathCoverage = z.infer<typeof PathCoverage>;
+
 export const ToolProfile = z.object({
   name: z.string(),
   risk: z.enum(['low', 'medium', 'high']),
@@ -142,6 +150,15 @@ export const SeanceEvent = z.discriminatedUnion('type', [
     cause: BreachCause,
     secrets: z.array(z.string()),
     evidence: z.string(),
+  }),
+  z.object({ ...base, type: z.literal('SurfaceMapped'), paths: z.array(ExploitPath), languages: z.array(z.string()) }),
+  z.object({
+    ...base,
+    type: z.literal('CoverageReported'),
+    total: z.number().int(),
+    tested: z.number().int(),
+    breached: z.number().int(),
+    paths: z.array(PathCoverage),
   }),
   z.object({ ...base, type: z.literal('RunCapped'), reason: z.string() }),
   z.object({

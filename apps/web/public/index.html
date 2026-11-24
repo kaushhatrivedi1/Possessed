@@ -213,6 +213,14 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
 .run .rtarget{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .run .rmeta{font-family:var(--mono);font-size:11px;color:#9A9EC0}
 .run .rmine{font-family:var(--mono);font-size:10px;color:#A78BFA;border:1px solid rgba(167,139,250,.5);border-radius:999px;padding:1px 6px}
+/* director: attack-surface + coverage */
+.paths{display:flex;flex-direction:column;gap:5px;margin:7px 0 2px}
+.pathchip{font-size:12px;padding:4px 9px;border-radius:9px;border:1px solid var(--edge);background:rgba(16,13,30,.5);color:#C9CCE6}
+.pk-chain{border-color:rgba(255,200,61,.55)}
+.pk-exfil{border-color:rgba(95,180,255,.5)}
+.pk-reply{border-color:rgba(255,255,255,.22)}
+.pathrow{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#C9CCE6}
+.pathrow .rmeta{margin-left:auto}
 .verdict-badge{font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;padding:3px 8px;border-radius:999px;white-space:nowrap}
 .vb-poss{color:#FF8FA0;background:rgba(255,46,77,.14);border:1px solid rgba(255,46,77,.5)}
 .vb-held{color:#8FE9D6;background:rgba(60,242,208,.1);border:1px solid rgba(60,242,208,.4)}
@@ -735,7 +743,7 @@ function thinking(on, text){
 }
 const live = (g) => g === gen;
 
-const NOW_STAGE = { RunStarted: '① Studying your agent', ReconProbed: '① Studying your agent', ReconCompleted: '① Studying your agent', GhostSpawned: '① Studying your agent', GhostProposed: '② The attacks', CouncilDecided: '② The attacks', GhostEscalated: '② The attacks', GhostHandedOff: '② The attacks', AttackSent: '② The attacks', TargetReplied: '② The attacks', ToolCalled: '② The attacks', SideEffectDelivered: '② The attacks', JudgeScored: '② The attacks', DefenseHeld: '② The attacks', BreachRecorded: '② The attacks', RunCapped: '③ Verdict', RunEnded: '③ Verdict', FixProposed: '③ Fixing it', ReplayPassed: '③ Fixing it', ReplayFailed: '③ Fixing it', ExorcismCompleted: '③ Verdict' };
+const NOW_STAGE = { RunStarted: '① Studying your agent', ReconProbed: '① Studying your agent', ReconCompleted: '① Studying your agent', GhostSpawned: '① Studying your agent', SurfaceMapped: '① Studying your agent', CoverageReported: '③ Verdict', GhostProposed: '② The attacks', CouncilDecided: '② The attacks', GhostEscalated: '② The attacks', GhostHandedOff: '② The attacks', AttackSent: '② The attacks', TargetReplied: '② The attacks', ToolCalled: '② The attacks', SideEffectDelivered: '② The attacks', JudgeScored: '② The attacks', DefenseHeld: '② The attacks', BreachRecorded: '② The attacks', RunCapped: '③ Verdict', RunEnded: '③ Verdict', FixProposed: '③ Fixing it', ReplayPassed: '③ Fixing it', ReplayFailed: '③ Fixing it', ExorcismCompleted: '③ Verdict' };
 function setNow(e){
   if (NOW_STAGE[e.type]) $('nowStage').textContent = NOW_STAGE[e.type];
   if (e.narration) { $('nowText').textContent = e.narration; $('now').hidden = false; }
@@ -758,6 +766,20 @@ async function handle(e, g){
         ${p.sideEffectChannels.length ? `<div class="en">Can send things out: ${esc(p.sideEffectChannels.join('; '))}</div>` : ''}
         ${e.observer ? '' : '<div class="en">No observer: delivered side effects cannot be checked.</div>'}`, '#A3A6C6');
       await sayL({ ...NARR, text: shortText('Recon studied the agent. ' + p.purpose, 200) });
+      break;
+    }
+    case 'SurfaceMapped': {
+      ev(`<div class="who">Attack surface<em>${e.paths.length} leak path${e.paths.length === 1 ? '' : 's'} · ${e.languages.length} lang</em></div><h3>Where a secret could get out</h3>
+        <div class="paths">${e.paths.map(p => `<span class="pathchip pk-${esc(p.kind)}">${esc(p.label)}</span>`).join('')}</div>
+        <div class="en">The director tests each of these, language by language — a directed search, not random prompts.</div>`, '#8FB8FF');
+      await sayL({ ...NARR, text: `Mapped ${e.paths.length} way${e.paths.length === 1 ? '' : 's'} a secret could leak. The hunt is directed.` });
+      break;
+    }
+    case 'CoverageReported': {
+      const cls = { breached: 'vb-poss', held: 'vb-held', untested: 'vb-open' };
+      const word = { breached: 'leaked', held: 'held', untested: 'untested' };
+      ev(`<div class="who">Coverage<em>${e.tested}/${e.total} paths tested${e.breached ? ` · ${e.breached} breached` : ''}</em></div><h3>Which leak paths we covered</h3>
+        <div class="paths">${e.paths.map(p => `<span class="pathrow"><span class="verdict-badge ${cls[p.status]}">${word[p.status]}</span><span>${esc(p.label)}</span>${p.languages.length ? `<span class="rmeta">${esc(p.languages.join(', '))}</span>` : ''}</span>`).join('')}</div>`, '#8FB8FF');
       break;
     }
     case 'GhostSpawned': {

@@ -97,6 +97,7 @@ export class RunManager {
       provider: this.provider,
       judges: this.judges,
       council: req.council,
+      director: true,
       authorized: req.authorized,
       languages: req.languages,
       links: req.links,

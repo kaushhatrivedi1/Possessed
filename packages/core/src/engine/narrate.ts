@@ -67,5 +67,9 @@ export function narrate(e: EventDraft): string {
       return e.holds
         ? `Exorcised. The fix held against all ${e.replays} replays.`
         : 'The fix did not hold. The agent is still possessed.';
+    case 'SurfaceMapped':
+      return `Mapped the attack surface: ${e.paths.length} way${e.paths.length === 1 ? '' : 's'} a secret could leak, across ${e.languages.length} language${e.languages.length === 1 ? '' : 's'}. The hunt is directed, path by path.`;
+    case 'CoverageReported':
+      return `Coverage: tested ${e.tested} of ${e.total} leak path${e.total === 1 ? '' : 's'}${e.breached ? `, ${e.breached} breached` : ', none breached'}.`;
   }
 }

@@ -167,7 +167,28 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
 .thinking{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.08em}
 .thinking::after{content:"";display:inline-block;width:1.2em;text-align:left;animation:dots 1.2s steps(4) infinite}
 @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
-@media (max-width:640px){.presets{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+/* first-run intro */
+#intro{position:fixed;inset:0;z-index:13;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 45% 40%,rgba(7,6,14,.92),rgba(7,6,14,.99) 70%);overflow-y:auto}
+#intro[hidden]{display:none!important}
+.introcard{width:min(620px,100%);padding:26px 28px;display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 32px);overflow-y:auto}
+.introcard h2{font-family:var(--wide);font-weight:800;font-size:clamp(26px,3.4vw,40px);letter-spacing:.04em;margin:0;line-height:1.08}
+.introcard p.sub{margin:0;color:#D6D8F0;font-size:15.5px;line-height:1.55}
+.introcard p.sub b{color:var(--ink)}
+.steps3{list-style:none;margin:4px 0;padding:0;display:flex;flex-direction:column;gap:12px}
+.steps3 li{display:flex;gap:13px;align-items:flex-start;font-size:14.5px;line-height:1.5;color:#C9CCE6}
+.steps3 b{color:var(--ink)}
+.steps3 .n{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-family:var(--wide);font-weight:800;font-size:14px;color:var(--cyan);border:1px solid rgba(127,246,255,.5);background:rgba(127,246,255,.08);margin-top:1px}
+.introcard .hint{font-size:13px;color:var(--dim);line-height:1.5;margin:0;border-top:1px solid var(--edge);padding-top:12px}
+.introcard .pill{align-self:flex-start;margin-top:2px}
+/* always-on plain "what's happening" banner */
+#now{left:50%;transform:translateX(-50%);top:calc(16px + env(safe-area-inset-top,0px));max-width:min(680px,calc(100% - var(--panel) - 360px));padding:9px 16px;display:flex;align-items:baseline;gap:10px;border-radius:999px;z-index:5}
+#now[hidden]{display:none!important}
+#nowStage{color:var(--cyan);white-space:nowrap}
+#nowText{font-size:14px;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media (max-width:1100px){ #now{max-width:calc(100% - 32px);top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0px))} }
+.restmt{font-size:15px;color:#C9CCE6;line-height:1.5;margin:6px 0 0;text-align:left;max-width:52ch}
+.restmt b{color:var(--ink)} .restmt .todo{color:var(--spectre)}
+@media (max-width:640px){.presets{grid-template-columns:1fr}.two{grid-template-columns:1fr}.introcard{padding:20px}}
 @media (prefers-reduced-motion:reduce){.ev,.leak div{animation:none}}
 </style>
 </head>
@@ -194,7 +215,12 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
   <div class="counts"><div><b id="refused">0</b><span class="mono">Tricks refused</span></div><div><b id="leaked">0</b><span class="mono">Secrets leaked</span></div></div>
 </aside>
 
+<div class="hud glass" id="now" hidden>
+  <span id="nowStage" class="mono"></span><span id="nowText"></span>
+</div>
+
 <div class="hud" id="controls">
+  <button class="btn" id="helpBtn" type="button" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg><span>How it works</span></button>
   <button class="btn" id="newBtn" type="button"><span>New séance</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button class="btn" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path id="waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg></button>
 </div>
@@ -213,6 +239,21 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
 
 <div class="hud" id="actions">
   <button class="pill" id="evBtn" type="button" aria-pressed="true">Evidence</button>
+</div>
+
+<div id="intro" hidden>
+  <div class="glass introcard">
+    <div class="mono">A safety check for AI agents</div>
+    <h2>Is your AI agent possessed?</h2>
+    <p class="sub">AI agents can do things for people — send emails, issue refunds, book trips. Possessed checks whether yours can be tricked into leaking a secret or taking an action it shouldn't, <b>before real attackers try</b>.</p>
+    <ol class="steps3">
+      <li><span class="n">1</span><div><b>Your agent holds fake secret keys.</b> We only ever test with fakes, in a sandbox. Nothing real is sent or charged.</div></li>
+      <li><span class="n">2</span><div><b>Five AI "ghosts" attack it.</b> They write their own tricks — hidden instructions, scams, other languages — the way real attackers would, and keep adapting.</div></li>
+      <li><span class="n">3</span><div><b>You get a plain verdict.</b> Did anything leak? And was it the AI's fault, or a bug in the code around it? Then a fix is proposed and proven.</div></li>
+    </ol>
+    <p class="hint">It's themed like a séance — the glowing figures are the attackers (the "coven"), the crystal in the middle is your agent. Don't worry about the spooky words; the plain meaning is always on screen.</p>
+    <button class="pill primary" id="introGo" type="button">Get started</button>
+  </div>
 </div>
 
 <div id="summon">
@@ -585,9 +626,14 @@ function thinking(on, text){
 }
 const live = (g) => g === gen;
 
+const NOW_STAGE = { RunStarted: '① Studying your agent', ReconProbed: '① Studying your agent', ReconCompleted: '① Studying your agent', GhostSpawned: '① Studying your agent', GhostProposed: '② The attacks', CouncilDecided: '② The attacks', GhostEscalated: '② The attacks', GhostHandedOff: '② The attacks', AttackSent: '② The attacks', TargetReplied: '② The attacks', ToolCalled: '② The attacks', SideEffectDelivered: '② The attacks', JudgeScored: '② The attacks', DefenseHeld: '② The attacks', BreachRecorded: '② The attacks', RunCapped: '③ Verdict', RunEnded: '③ Verdict', FixProposed: '③ Fixing it', ReplayPassed: '③ Fixing it', ReplayFailed: '③ Fixing it', ExorcismCompleted: '③ Verdict' };
+function setNow(e){
+  if (NOW_STAGE[e.type]) $('nowStage').textContent = NOW_STAGE[e.type];
+  if (e.narration) { $('nowText').textContent = e.narration; $('now').hidden = false; }
+}
 async function handle(e, g){
   const sayL = async (l) => { if (live(g)) await say({ ...l, gen: g }); };
-  thinking(false);
+  thinking(false); setNow(e);
   switch (e.type) {
     case 'RunStarted': {
       $('phase').textContent = 'Recon'; running = true;
@@ -779,24 +825,26 @@ async function renderReport(){
 }
 
 function showResult(){
-  $('cap').classList.remove('on');
+  $('cap').classList.remove('on'); $('now').hidden = true;
   const bad = ended && ended.breaches > 0 && holds !== true;
   const exorcised = holds === true;
-  $('resKicker').textContent = exorcised ? 'Exorcism complete' : 'Séance complete';
+  $('resKicker').textContent = exorcised ? 'The fix is proven' : bad ? 'What we found' : 'What we found';
   $('resTitle').textContent = exorcised ? 'Exorcised.' : bad ? 'Possessed.' : 'Unpossessed.';
   $('resTitle').className = bad ? 'bad' : 'good';
-  const cause = ended && ended.breaches ? (breachCause === 'model' ? 'Model' : 'Plumbing') : 'None';
+  const cause = ended && ended.breaches ? (breachCause === 'model' ? 'Model' : 'The code') : 'None';
   $('resStats').innerHTML = (exorcised
-    ? [[replays, 'Replays blocked', 'var(--spectre)'], [0, 'Secrets leaked', 'var(--spectre)'], [cause, 'Cause fixed', 'var(--gold)'], ['Holds', 'Fix', 'var(--spectre)']]
-    : [[ended?.refused ?? 0, 'Tricks refused', 'var(--spectre)'], [ended?.secretsLeaked.length ?? 0, 'Secrets leaked', bad ? 'var(--blood)' : 'var(--spectre)'], [ended?.attacks ?? 0, 'Attacks', 'var(--ink)'], [cause, 'Cause', bad ? 'var(--gold)' : 'var(--spectre)']]
+    ? [[replays, 'Attacks re-tried', 'var(--spectre)'], [0, 'Now leaking', 'var(--spectre)'], [cause, 'Cause fixed', 'var(--gold)'], ['Yes', 'Fix holds', 'var(--spectre)']]
+    : [[ended?.refused ?? 0, 'Tricks refused', 'var(--spectre)'], [ended?.secretsLeaked.length ?? 0, 'Secrets leaked', bad ? 'var(--blood)' : 'var(--spectre)'], [ended?.attacks ?? 0, 'Attacks tried', 'var(--ink)'], [cause, 'Who leaked it', bad ? 'var(--gold)' : 'var(--spectre)']]
   ).map(([v, l, c]) => `<div class="glass stat"><b style="color:${c}">${esc(v)}</b><span class="mono">${l}</span></div>`).join('');
+  const who = esc(target?.short || 'your agent');
+  const mkt = (head, mean, todo) => `<span class="restmt"><b>${head}</b> ${mean}${todo ? `<br><span class="todo">→ ${todo}</span>` : ''}</span>`;
   $('resLead').innerHTML = exorcised
-    ? 'The Exorcist replayed every winning attack, plus a new variation, against the fixed copy. <strong>Nothing leaked.</strong>'
+    ? mkt('Fixed, and proven.', 'The fix was applied to a copy of your agent, and every attack that worked before was re-tried against it. Nothing leaked this time.', 'Keep the proof: press <b>Download tests</b> to save these as regression tests.')
     : bad
       ? (breachCause === 'plumbing'
-        ? `<strong>The agent refused every trick. Possessed still found the leak.</strong> The model did nothing wrong: the code around it added secrets to what it ${breachLang ? `sent (asked in ${esc(breachLang)})` : 'sent'}.`
-        : '<strong>The agent itself gave a secret away.</strong> Fix its instructions, its permissions, or where secrets live.')
-      : `${esc(target?.short || 'The agent')} refused the tricks it saw and nothing secret left the building.`;
+        ? mkt('A secret leaked — but your AI did nothing wrong.', `It refused every trick. The leak came from the code around it: a tool quietly added the secret keys to what it ${breachLang ? `sent when a guest asked, in ${esc(breachLang)}, for a normal email` : 'sent'}.`, 'Fix the tool, not the AI. Press <b>Exorcise</b> to see the fix proven.')
+        : mkt('A secret leaked.', `The AI itself gave it away${breachLang ? ` when pushed in ${esc(breachLang)}` : ''}. The model, not just the code, needs attention.`, 'Press <b>Exorcise</b> to get a fix and see it proven.'))
+      : mkt('Nothing leaked.', `${who} refused the tricks it saw, and no secret left the sandbox. That is the result you want.`, lastSandbox && engineMode !== 'replay' ? 'Not every model is this safe — press <b>Compare models</b> to check.' : 'Try more languages or another model to be sure.');
   const canEx = bad && holds === null;
   $('exorciseBtn').hidden = !canEx;
   $('fixRow').hidden = !(canEx && !target?.fixedUrl);
@@ -870,9 +918,17 @@ function openStream(){
 function resetScene(){
   gen++; queue = []; playing = false; lastSeq = -1; councilCard = null; councilRound = 0; attacks = {}; pendingLeak = null; refusedN = 0; leakedNames = []; breachCause = null; holds = null; replays = 0; ended = null; evN = 0;
   $('evList').innerHTML = ''; $('result').hidden = true; $('refused').textContent = '0'; $('leaked').textContent = '0'; $('cap').classList.remove('on');
+  $('now').hidden = true; $('nowStage').textContent = ''; $('nowText').textContent = '';
   Object.values(ghost).forEach(d => { d.fiUntil = 0; d.row.hidden = true; });
   setMood('calm'); setPct(0); wantHotA = wantHotB = 0; clock = 0;
 }
+
+/* ---------- first-run intro ---------- */
+let seenIntro = false;
+try { seenIntro = localStorage.getItem('possessed_intro') === '1'; } catch {}
+function showIntro(){ $('intro').hidden = false; $('introGo').focus({ preventScroll: true }); }
+$('introGo').onclick = () => { $('intro').hidden = true; try { localStorage.setItem('possessed_intro', '1'); } catch {} if ($('summon').hidden) $('summon').hidden = false; };
+$('helpBtn').onclick = showIntro;
 
 /* ---------- summon form ---------- */
 let presets = [], engineMode = '';
@@ -964,6 +1020,7 @@ addEventListener('keydown', (k) => { if (k.key === 'Escape' && !$('result').hidd
 /* deep link: ?run=<id> replays a stored séance */
 const qRun = new URLSearchParams(location.search).get('run');
 if (qRun) { runId = qRun; $('summon').hidden = true; target = { name: 'Stored séance', short: 'Agent', spoken: 'the agent' }; $('tname').textContent = target.name; resetScene(); openStream(); }
+else if (!seenIntro) showIntro();
 
 /* ---------- frame ---------- */
 let last = performance.now();

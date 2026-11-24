@@ -29,6 +29,9 @@ To test **your own agent**, start it live (`pnpm demo:live`) and pick one of two
 - The Exorcist rewrites the prompt with its fix, then replays the attacks against the rewritten copy.
 - After a run you can **Download tests**: each breach becomes a runnable regression test to keep in your repo.
 
+### Council mode (multi-agent)
+Tick **Council mode** on the summon screen and the coven runs as real agents: each round every ghost proposes one probe in parallel, and a leader reads the proposals and picks one. The screen shows the debate and the choice. Live, the leader picked Whisperer, then Polyglot (an untested language), then Trickster, who reached the leak. Off by default (it's slower); the single planner runs otherwise.
+
 ### Model safety matrix
 After a prompt + tools run, press **Compare models** to run the *same* agent against several Bedrock models at once. The model you build on is a security decision, and the matrix shows it:
 

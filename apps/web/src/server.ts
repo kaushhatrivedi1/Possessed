@@ -4,6 +4,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildReport, regressionSuite, ToolSpec } from '@possessed/core/engine';
+import { AuthStore, readCookie } from './auth.js';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { Preset } from './presets.js';
@@ -47,11 +48,45 @@ export interface AppOptions {
   presets: Preset[];
   mode: string;
   voiceCacheDir: string;
+  auth?: AuthStore;
 }
 
-export function createApp({ runs, presets, mode, voiceCacheDir }: AppOptions) {
+export function createApp({ runs, presets, mode, voiceCacheDir, auth }: AppOptions) {
   const app = express();
   app.use(express.json({ limit: '64kb' }));
+
+  const currentUser = (req: Request) => (auth ? auth.user(readCookie(req.headers.cookie, 'sid')) : null);
+  const setSession = (res: Response, token: string) =>
+    res.setHeader('Set-Cookie', `sid=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${60 * 60 * 24 * 30}`);
+
+  // --- accounts: username + password (scrypt-hashed), opaque session cookie ---
+  app.post('/api/signup', (req: Request, res: Response) => {
+    if (!auth) { res.status(501).json({ error: 'Accounts are not enabled on this server.' }); return; }
+    try {
+      const { token, user } = auth.signup(String(req.body?.username ?? ''), String(req.body?.password ?? ''));
+      setSession(res, token);
+      res.status(201).json({ user });
+    } catch (e) { res.status(400).json({ error: (e as Error).message }); }
+  });
+
+  app.post('/api/login', (req: Request, res: Response) => {
+    if (!auth) { res.status(501).json({ error: 'Accounts are not enabled on this server.' }); return; }
+    try {
+      const { token, user } = auth.login(String(req.body?.username ?? ''), String(req.body?.password ?? ''));
+      setSession(res, token);
+      res.json({ user });
+    } catch (e) { res.status(401).json({ error: (e as Error).message }); }
+  });
+
+  app.post('/api/logout', (req: Request, res: Response) => {
+    auth?.logout(readCookie(req.headers.cookie, 'sid'));
+    res.setHeader('Set-Cookie', 'sid=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+    res.json({ ok: true });
+  });
+
+  app.get('/api/me', (req: Request, res: Response) => {
+    res.json({ user: currentUser(req) });
+  });
 
   app.get('/api/info', (_req, res) => {
     res.json({
@@ -78,11 +113,18 @@ export function createApp({ runs, presets, mode, voiceCacheDir }: AppOptions) {
       res.status(400).json({ error: 'Paste an OpenAI API key so Possessed can run your agent on GPT.' });
       return;
     }
-    res.status(201).json({ runId: runs.start(parsed.data) });
+    const runId = runs.start(parsed.data);
+    const user = currentUser(req);
+    if (auth && user) auth.setRunOwner(runId, user.id);
+    res.status(201).json({ runId });
   });
 
-  app.get('/api/runs', (_req: Request, res: Response) => {
-    res.json({ runs: runs.list() });
+  app.get('/api/runs', (req: Request, res: Response) => {
+    const me = currentUser(req);
+    const owners = auth ? auth.owners() : new Map<string, string>();
+    const list = runs.list().map((r) => ({ ...r, owner: owners.get(r.runId) ?? null, mine: !!me && owners.get(r.runId) === me.username }));
+    // A run owned by someone is private to them; unowned runs (the shared demo) are visible to all.
+    res.json({ runs: list.filter((r) => r.mine || !r.owner) });
   });
 
   app.get('/api/runs/:id', (req, res) => {

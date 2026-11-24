@@ -8,6 +8,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EventStore } from '@possessed/core/engine';
+import { AuthStore } from './auth.js';
 import { BedrockProvider, type ModelProvider, RecordingProvider } from '@possessed/core/model';
 import { presets } from './presets.js';
 import { RunManager } from './runs.js';
@@ -39,7 +40,8 @@ const judges =
     ? (process.env.JUDGE_PANEL ?? '').split(',').map((m) => m.trim()).filter(Boolean).map((m) => new BedrockProvider(m))
     : [];
 const runs = new RunManager(new EventStore(path.join(DATA, 'possessed.db')), provider, list, undefined, judges);
+const auth = new AuthStore(path.join(DATA, 'auth.db'));
 const port = Number(process.env.PORT ?? 3300);
-createApp({ runs, presets: list, mode, voiceCacheDir: path.join(DATA, 'voices') }).listen(port, () => {
+createApp({ runs, presets: list, mode, voiceCacheDir: path.join(DATA, 'voices'), auth }).listen(port, () => {
   console.log(`Possessed: http://localhost:${port}/  (engine: ${mode}${mode === 'bedrock' ? '' : `, ${recording}`})`);
 });

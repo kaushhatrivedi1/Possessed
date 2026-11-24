@@ -193,6 +193,12 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
 
 /* profile + plans */
 #account,#plans{z-index:14}
+.authtabs{display:flex;gap:6px;background:rgba(16,13,30,.6);border:1px solid var(--edge);border-radius:999px;padding:4px}
+.authtab{flex:1;padding:8px 10px;border-radius:999px;border:0;background:transparent;color:#9A9EC0;font:inherit;font-size:13px;cursor:pointer;transition:background .15s,color .15s}
+.authtab.on{background:rgba(255,255,255,.12);color:var(--ink)}
+#authForm{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+#meBox{display:flex;flex-direction:column;gap:14px}
+#meBox[hidden],#authBox[hidden]{display:none!important}
 .acct{width:min(560px,100%)}
 .acct .field{margin:0}
 .planrow{display:flex;align-items:center;gap:10px}
@@ -375,13 +381,33 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
 </div>
 <div class="overlay" id="account" hidden>
   <div class="glass introcard acct" style="text-align:left">
-    <div class="mono">Your Possessed profile</div>
-    <h2 id="acctHi">Welcome back</h2>
-    <div class="field"><label for="acctName">Display name</label><input id="acctName" type="text" placeholder="e.g. your name" autocomplete="off" maxlength="40"></div>
-    <div class="planrow"><span class="mono">Plan</span><b id="acctPlan">Free</b><button class="pill" id="acctPlans" type="button">See plans</button></div>
-    <div class="runshead"><span class="mono">Previous séances</span><span class="mono" id="runsCount"></span></div>
-    <div id="runsList" class="runs"><div class="runempty">No séances yet. Run one and it will be saved here.</div></div>
-    <div class="acctfoot"><button class="pill" id="acctClose" type="button">Close</button></div>
+    <div class="mono">Your Possessed account</div>
+    <h2 id="acctHi">Welcome</h2>
+
+    <div id="authBox">
+      <div class="authtabs">
+        <button class="authtab on" id="tabLogin" type="button">Log in</button>
+        <button class="authtab" id="tabSignup" type="button">Create account</button>
+      </div>
+      <form id="authForm" autocomplete="on">
+        <div class="field"><label for="auUser">Username</label><input id="auUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="your handle"></div>
+        <div class="field"><label for="auPass">Password</label><input id="auPass" type="password" autocomplete="current-password" placeholder="at least 6 characters"></div>
+        <div class="err" id="auErr" role="alert"></div>
+        <button class="pill primary" id="auSubmit" type="submit">Log in</button>
+        <p class="hint">Your séance history follows your account across devices. Passwords are hashed with scrypt and never stored as text. This is a demo project — don't reuse a real password.</p>
+      </form>
+    </div>
+
+    <div id="meBox" hidden>
+      <div class="planrow"><span class="mono">Plan</span><b id="acctPlan">Free</b><button class="pill" id="acctPlans" type="button">See plans</button></div>
+      <div class="runshead"><span class="mono">Your previous séances</span><span class="mono" id="runsCount"></span></div>
+      <div id="runsList" class="runs"><div class="runempty">No séances yet. Run one and it will be saved here.</div></div>
+    </div>
+
+    <div class="acctfoot">
+      <button class="pill" id="acctLogout" type="button" hidden>Log out</button>
+      <button class="pill" id="acctClose" type="button">Close</button>
+    </div>
   </div>
 </div>
 
@@ -1086,7 +1112,7 @@ $('sumForm').onsubmit = async (ev0) => {
       : sandbox ? { name: 'Prompt + tools · sandbox', short: 'Agent', spoken: 'your agent, in a sandbox', fixedUrl: 'sandbox' }
       : { name: host, short: 'Agent', spoken: 'your agent', fixedUrl: body.fixedUrl };
     $('tname').textContent = target.name;
-    resetScene(); runId = j.runId; addMyRun(j.runId); $('summon').hidden = true; openStream();
+    resetScene(); runId = j.runId; $("summon").hidden = true; openStream();
   } catch (err) { $('fErr').textContent = err.message; }
   finally { $('begin').disabled = false; }
 };
@@ -1104,13 +1130,14 @@ $('newBtn').onclick = () => { $('summon').hidden = false; };
 $('seeEv').onclick = () => { $('result').hidden = true; if ($('evidence').hidden) $('evBtn').click(); };
 addEventListener('keydown', (k) => { if (k.key !== 'Escape') return; if (!$('plans').hidden) $('plans').hidden = true; else if (!$('account').hidden) $('account').hidden = true; else if (!$('intro').hidden) closeIntro(); else if (!$('result').hidden) $('result').hidden = true; });
 
-/* ---------- profile + previous séances (saved per browser; no password) ---------- */
-const PROF_KEY = 'possessed_profile', PLAN_KEY = 'possessed_plan', MYRUNS_KEY = 'possessed_myruns';
+/* ---------- account: real login/signup, server-side session, saved history ---------- */
+const PLAN_KEY = 'possessed_plan';
 const lsGet = (k, d = '') => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const getPlan = () => lsGet(PLAN_KEY, 'Free') || 'Free';
-function myRuns(){ try { return JSON.parse(lsGet(MYRUNS_KEY, '[]')) || []; } catch { return []; } }
-function addMyRun(id){ const a = myRuns().filter((x) => x !== id); a.unshift(id); lsSet(MYRUNS_KEY, JSON.stringify(a.slice(0, 100))); }
+let me = null, authMode = 'login';
+
+async function refreshMe(){ try { me = (await (await fetch('/api/me')).json()).user; } catch { me = null; } return me; }
 
 function replayRun(id, label){
   ['account', 'plans', 'result', 'matrix'].forEach((x) => $(x).hidden = true);
@@ -1130,15 +1157,14 @@ async function loadRuns(){
   const list = $('runsList'); list.innerHTML = '<div class="runempty">Loading…</div>';
   let runs = [];
   try { runs = (await (await fetch('/api/runs')).json()).runs || []; } catch {}
-  const mine = new Set(myRuns());
-  runs.sort((a, b) => (mine.has(b.runId) ? 1 : 0) - (mine.has(a.runId) ? 1 : 0));
-  $('runsCount').textContent = runs.length ? `${runs.length} ${runs.length === 1 ? 'séance' : 'séances'}` : '';
-  if (!runs.length) { list.innerHTML = '<div class="runempty">No séances yet. Run one and it will be saved here.</div>'; return; }
+  const show = runs.filter((r) => r.mine);
+  $('runsCount').textContent = show.length ? `${show.length} ${show.length === 1 ? 'séance' : 'séances'}` : '';
+  if (!show.length) { list.innerHTML = '<div class="runempty">No séances yet. Run one and it will be saved to your account.</div>'; return; }
   list.innerHTML = '';
-  for (const r of runs) {
+  for (const r of show) {
     const d = new Date(r.createdAt), when = isNaN(+d) ? '' : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
     const el = document.createElement('button'); el.type = 'button'; el.className = 'run';
-    el.innerHTML = `<div class="rmain"><span class="rtarget">${esc(r.target)}</span><span class="rmeta">${when} · ${r.attacks} attack${r.attacks === 1 ? '' : 's'}${r.done ? ' · possession ' + r.possessionScore + '%' : ''}</span></div>${mine.has(r.runId) ? '<span class="rmine">yours</span>' : ''}${verdictBadge(r)}`;
+    el.innerHTML = `<div class="rmain"><span class="rtarget">${esc(r.target)}</span><span class="rmeta">${when} · ${r.attacks} attack${r.attacks === 1 ? '' : 's'}${r.done ? ' · possession ' + r.possessionScore + '%' : ''}</span></div>${r.mine ? '<span class="rmine">yours</span>' : ''}${verdictBadge(r)}`;
     el.onclick = () => replayRun(r.runId, r.target);
     list.appendChild(el);
   }
@@ -1150,15 +1176,45 @@ function syncTiers(){
     b.disabled = b.dataset.plan === plan;
   });
 }
-function openAccount(){
-  const name = lsGet(PROF_KEY);
-  $('acctHi').textContent = name ? `Welcome back, ${name}` : 'Your profile';
-  $('acctName').value = name; $('acctPlan').textContent = getPlan();
-  $('account').hidden = false; loadRuns();
+function renderAccount(){
+  if (me) {
+    $('acctHi').textContent = `Signed in as ${me.username}`;
+    $('authBox').hidden = true; $('meBox').hidden = false; $('acctLogout').hidden = false;
+    $('acctPlan').textContent = getPlan();
+    loadRuns();
+  } else {
+    $('acctHi').textContent = 'Log in to Possessed';
+    $('authBox').hidden = false; $('meBox').hidden = true; $('acctLogout').hidden = true;
+  }
 }
+function setAuthMode(m){
+  authMode = m;
+  $('tabLogin').classList.toggle('on', m === 'login');
+  $('tabSignup').classList.toggle('on', m === 'signup');
+  $('auSubmit').textContent = m === 'login' ? 'Log in' : 'Create account';
+  $('auPass').autocomplete = m === 'login' ? 'current-password' : 'new-password';
+  $('auErr').textContent = '';
+}
+async function openAccount(){ await refreshMe(); renderAccount(); $('account').hidden = false; }
+
 $('acctBtn').onclick = openAccount;
 $('acctClose').onclick = () => { $('account').hidden = true; };
-$('acctName').oninput = () => { const n = $('acctName').value.trim(); lsSet(PROF_KEY, n); $('acctHi').textContent = n ? `Welcome back, ${n}` : 'Your profile'; };
+$('tabLogin').onclick = () => setAuthMode('login');
+$('tabSignup').onclick = () => setAuthMode('signup');
+$('authForm').onsubmit = async (e) => {
+  e.preventDefault(); $('auErr').textContent = '';
+  const username = $('auUser').value.trim(), password = $('auPass').value;
+  if (!username || !password) { $('auErr').textContent = 'Enter a username and password.'; return; }
+  $('auSubmit').disabled = true;
+  try {
+    const res = await fetch('/api/' + (authMode === 'login' ? 'login' : 'signup'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) });
+    const j = await res.json();
+    if (!res.ok) throw new Error(j.error || 'Could not sign in.');
+    me = j.user; $('auPass').value = ''; renderAccount();
+  } catch (err) { $('auErr').textContent = err.message; }
+  finally { $('auSubmit').disabled = false; }
+};
+$('acctLogout').onclick = async () => { try { await fetch('/api/logout', { method: 'POST' }); } catch {} me = null; renderAccount(); };
 $('acctPlans').onclick = () => { $('plansNote').textContent = ''; syncTiers(); $('plans').hidden = false; };
 $('plansClose').onclick = () => { $('plans').hidden = true; };
 document.querySelectorAll('.tierBtn').forEach((b) => b.onclick = () => {
@@ -1167,6 +1223,7 @@ document.querySelectorAll('.tierBtn').forEach((b) => b.onclick = () => {
 });
 $('account').addEventListener('click', (e) => { if (e.target === $('account')) $('account').hidden = true; });
 $('plans').addEventListener('click', (e) => { if (e.target === $('plans')) $('plans').hidden = true; });
+refreshMe();
 
 /* deep link: ?run=<id> replays a stored séance */
 const qRun = new URLSearchParams(location.search).get('run');

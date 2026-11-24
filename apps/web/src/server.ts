@@ -41,6 +41,7 @@ const StartBody = z.object({
   presetId: z.string().optional(),
   maxRounds: z.number().int().min(1).max(10).optional(),
   council: z.boolean().optional(),
+  fullAudit: z.boolean().optional(),
 });
 
 export interface AppOptions {

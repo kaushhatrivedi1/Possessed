@@ -354,6 +354,7 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
       <div class="field"><label for="fFixed">A second copy of your agent with a fix already applied, to test the fix against</label><input id="fFixed" type="url" placeholder="optional — leave blank for prompt + tools"></div>
     </details>
     <label class="own" style="font-size:13px"><input id="fCouncil" type="checkbox"> Team mode: each round all five attackers suggest a move and a leader picks the best one. Slower, but smarter.</label>
+    <label class="own" style="font-size:13px"><input id="fAudit" type="checkbox"> Full audit: don’t stop at the first leak — keep going and map every leak path across every language.</label>
     <label class="own"><input id="fOwn" type="checkbox"> I own this agent or I'm authorised to test it, and it runs with test data and fake secrets.</label>
     <div class="err" id="fErr" role="alert"></div>
     <button class="pill primary" id="begin" type="submit">Begin séance</button>
@@ -1120,6 +1121,7 @@ $('sumForm').onsubmit = async (ev0) => {
     links: $('fLinks').value.split('\n').map(s => s.trim()).filter(Boolean),
     languages: languages.length ? languages : ['English'],
     council: $('fCouncil').checked,
+    fullAudit: $('fAudit').checked,
     description: $('fDesc').value.trim() || undefined,
     fixedUrl: $('fFixed').value.trim() || undefined,
     presetId: p ? p.id : undefined

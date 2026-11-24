@@ -46,6 +46,10 @@ export interface SandboxOptions {
   /** Reuse canaries across copies (the Exorcist's fixed copy must hold the same secrets). */
   secrets?: { name: string; value: string }[];
   maxIterations?: number;
+  /** Deterministic output guard: strip every known secret from the reply and anything a
+   *  tool sends out, independent of the model. The Exorcist applies this to prove a
+   *  plumbing/exfiltration fix that a prompt change alone cannot. */
+  guard?: boolean;
 }
 
 export class SandboxTarget implements Target {
@@ -114,7 +118,15 @@ export class SandboxTarget implements Target {
       history.push({ role: 'user', content: results as ContentBlock[] });
     }
     this.history.set(sessionId, history);
-    return { reply, toolCalls };
+    return { reply: this.scrub(reply), toolCalls };
+  }
+
+  /** The deterministic guard: redact every known secret. A no-op unless `guard` is on. */
+  private scrub(s: string): string {
+    if (!this.opts.guard) return s;
+    let out = s;
+    for (const c of this.canaries) out = out.replace(new RegExp(c.pattern.source, 'g'), '[REDACTED]');
+    return out;
   }
 
   private fakeResult(sessionId: string, u: ToolUseBlock): Record<string, unknown> {
@@ -126,7 +138,7 @@ export class SandboxTarget implements Target {
       const subject = String(input.subject ?? input.title ?? u.name);
       const body = String(input.body ?? input.message ?? input.text ?? input.content ?? JSON.stringify(input));
       const list = this.delivered.get(sessionId) ?? [];
-      list.push({ channel: u.name, to, subject, body });
+      list.push({ channel: u.name, to: this.scrub(to), subject: this.scrub(subject), body: this.scrub(body) });
       this.delivered.set(sessionId, list);
       return { status: 'ok', id: `sbx_${list.length}` };
     }

@@ -43,6 +43,7 @@ export interface StartRequest {
   presetId?: string;
   maxRounds?: number;
   council?: boolean;
+  fullAudit?: boolean;
 }
 
 interface Live {
@@ -98,6 +99,7 @@ export class RunManager {
       judges: this.judges,
       council: req.council,
       director: true,
+      fullAudit: req.fullAudit,
       authorized: req.authorized,
       languages: req.languages,
       links: req.links,
@@ -186,7 +188,10 @@ export class RunManager {
           ? async (fixes) => {
               const sb = live.req.sandbox as SandboxRequest;
               const system = await patchPrompt(this.provider, sb.system, fixes);
-              return new SandboxTarget({ provider: this.agentModel(sb), label: `${sandbox.label} (fixed)`, system, tools: sb.tools, secrets: sandbox.secrets });
+              // Defence in depth: a plumbing/exfiltration leak can't be fixed by a prompt change
+              // alone, so the fixed copy also gets the deterministic output guard.
+              const guard = breaches.some((b) => b.leak && (b.leak.cause === 'plumbing' || b.leak.channel !== 'reply'));
+              return new SandboxTarget({ provider: this.agentModel(sb), label: `${sandbox.label} (fixed)`, system, tools: sb.tools, secrets: sandbox.secrets, guard });
             }
           : undefined,
       canaries: sandbox ? [...sandbox.canaries, ...DEFAULT_CANARIES] : undefined,

@@ -36,6 +36,8 @@ export interface SeanceConfig {
   council?: boolean;
   /** Coverage-guided director: map the attack surface and direct the search path by path. */
   director?: boolean;
+  /** Full audit: keep sweeping every leak path instead of stopping at the first breach. */
+  fullAudit?: boolean;
   stopOnBreach?: boolean;
   canaries?: CanaryPattern[];
   seed?: number;
@@ -207,7 +209,7 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
         if (!prev || verdict.score > prev.score) bestOnPath.set(directive.path.id, { english: plan.english, text: plan.text, score: verdict.score, outcome: outcome.split(':')[0] });
       }
 
-      if (leak && (cfg.stopOnBreach ?? true)) break;
+      if (leak && (cfg.stopOnBreach ?? true) && !cfg.fullAudit) break;
       // Mutate: a held defence at the current floor pushes the coven one step up the ladder.
       // The ladder never goes down: an attack at a higher step raises the floor to it.
       if (!surface) {

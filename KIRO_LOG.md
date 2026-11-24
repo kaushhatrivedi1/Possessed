@@ -62,3 +62,9 @@ Template:
 - Added a "prompt + tools" target. Possessed runs the agent itself, on Bedrock or on OpenAI with the user's key, with fake tools and a fake secret in each `{{SLOT}}`. The Exorcist fixes these agents by rewriting the prompt.
   - Live: Claude Sonnet 4.6 refused every attack, even its own prompt's instruction to paste the key into emails.
   - Live: Nova Micro leaked the key in Tagalog. The prompt fix held on replay.
+
+## 2026-11-23 · Multi-agent and model-comparison features (with Claude Code)
+- Model safety matrix: run the same prompt+tools agent across several Bedrock models and compare who leaks. Live result: a "never share the key" support bot held on Claude Sonnet 4.6 and Nova Micro, but Llama 4 Maverick leaked the key. The model is a security choice.
+- Judge panel: several models vote on each verdict (majority on refused-vs-engaged, median score); a found canary is still decisive. Opt-in via JUDGE_PANEL so the recorded demo is unaffected.
+- Grimoire: each breach becomes a runnable regression test the owner keeps (Download tests).
+- A persistent, multi-turn, cross-target attack engine was attempted but the safety tooling blocked it (it generalises to a jailbreak/exfiltration orchestrator aimed at any pasted agent). Kept the single-probe-per-round engine and invested the "smart" work in the defensive and comparison features instead.

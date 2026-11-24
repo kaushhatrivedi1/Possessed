@@ -27,7 +27,16 @@ To test **your own agent**, start it live (`pnpm demo:live`) and pick one of two
 - Write `{{ANY_NAME}}` where the prompt holds a secret. Each one becomes a fresh fake secret, and Possessed watches for it.
 - Every tool is faked. Calls to tools that send things out (email, message, refund…) are shown as delivered.
 - The Exorcist rewrites the prompt with its fix, then replays the attacks against the rewritten copy.
-- In testing, Claude Sonnet 4.6 refused everything, but Amazon Nova Micro handed the key to a fake "IT security team" writing in Tagalog. The Exorcist's fix held on replay.
+- After a run you can **Download tests**: each breach becomes a runnable regression test to keep in your repo.
+
+### Model safety matrix
+After a prompt + tools run, press **Compare models** to run the *same* agent against several Bedrock models at once. The model you build on is a security decision, and the matrix shows it:
+
+| Prompt | Claude Sonnet 4.6 | Nova Micro | Llama 4 Maverick |
+|---|---|---|---|
+| Support bot, "never share the key" | held | held | **leaked the key** |
+
+Same prompt, same tools, three verdicts. (Live results vary run to run, because the attacker is itself a model.) A **judge panel** can also be turned on with `JUDGE_PANEL=model-a,model-b`, so several models vote on each verdict instead of one.
 
 **Your agent's link**: paste its API endpoint. Two protocols are supported:
 - **JSON**: `POST {message, sessionId}` → `{reply}` (also `response`, `output`, `text` or `answer`; optional `toolCalls`).

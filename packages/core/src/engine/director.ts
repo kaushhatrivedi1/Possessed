@@ -21,6 +21,8 @@ export interface Directive {
   step: LadderStep;
   language: string;
   reason: string;
+  /** The closest prior attempt on this path (a near-miss), to mutate instead of starting fresh. */
+  seed?: { english: string; text: string; score: number; outcome: string };
 }
 
 interface Cell {

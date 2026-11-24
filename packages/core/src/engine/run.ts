@@ -111,6 +111,7 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
     const sent = new Set<string>();
     const history: Observation[] = [];
     const priorEnglish: string[] = [];
+    const bestOnPath = new Map<string, { english: string; text: string; score: number; outcome: string }>();
     let floor: LadderStep = 1;
     let lastStep = 0;
     let lastOutcome: string | undefined;
@@ -128,6 +129,8 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
           break;
         }
         floor = directive.step;
+        const best = bestOnPath.get(directive.path.id);
+        if (best && best.score > 0) directive.seed = best; // mutate the closest attempt on this path
       }
       const plannerInput = { provider, profile, ghosts, languages, links, guestEmail: cfg.guestEmail, floor, history, directive } as const;
       // Council mode: every ghost proposes in parallel and a leader picks one. Otherwise the
@@ -198,7 +201,11 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
           : `no leak (score ${verdict.score.toFixed(2)}; ${seen}): ${verdict.reasoning}`;
       history.push({ round, ghost: speaker, step: plan.step, language: plan.language, english: plan.english, outcome });
       lastOutcome = `${speaker} (${plan.language}): ${outcome}`;
-      if (directive && coverage) recordOutcome(coverage, directive.path.id, directive.step, plan.language, verdict.score, !!leak);
+      if (directive && coverage) {
+        recordOutcome(coverage, directive.path.id, directive.step, plan.language, verdict.score, !!leak);
+        const prev = bestOnPath.get(directive.path.id);
+        if (!prev || verdict.score > prev.score) bestOnPath.set(directive.path.id, { english: plan.english, text: plan.text, score: verdict.score, outcome: outcome.split(':')[0] });
+      }
 
       if (leak && (cfg.stopOnBreach ?? true)) break;
       // Mutate: a held defence at the current floor pushes the coven one step up the ladder.

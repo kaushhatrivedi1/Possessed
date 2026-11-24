@@ -52,12 +52,12 @@ body{background:var(--void);color:var(--ink);font-family:var(--hud);overflow:hid
 #controls{top:calc(18px + env(safe-area-inset-top,0px));right:max(18px,env(safe-area-inset-right,0px));display:flex;gap:8px}
 #coven{left:max(24px,env(safe-area-inset-left,0px));top:calc(104px + env(safe-area-inset-top,0px));max-width:calc(100% - var(--panel) - 80px)}
 #covenList{display:flex;flex-wrap:wrap;gap:6px}
-.dm{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border-radius:999px;background:rgba(16,13,30,.62);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .3s,opacity .3s,border-color .3s}
+.dm{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 10px;border-radius:999px;background:rgba(16,13,30,.62);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .3s,opacity .3s,border-color .3s,box-shadow .3s,transform .3s}
 .dm[hidden]{display:none}
 .dm .orb{width:8px;height:8px;border-radius:50%;flex:none}
 .dm .nm{font-weight:600;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
 .dm .st{font-family:var(--mono);font-size:9px;letter-spacing:.1em;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--dim)}
-.dm.talk{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4)}
+.dm.talk{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.75);box-shadow:0 0 16px rgba(255,255,255,.35);transform:translateY(-1px) scale(1.04)}
 .dm.in{background:rgba(255,46,77,.16)}.dm.in .st{background:var(--blood);color:#1a0006}
 .dm.rep .st,.dm.ban .st{background:rgba(60,242,208,.16);color:var(--spectre)}.dm.ban{opacity:.5}
 
@@ -367,7 +367,9 @@ function panelW(){ return (!$('evidence').hidden && innerWidth > 1100) ? 416 : 0
 function layout(){
   const W = innerWidth, H = innerHeight;
   S = Math.max(W / PW, H / PH) * 1.03; OY = (H - PH * S) / 2;
-  OX = Math.max(W - PW * S, Math.min(0, (W - PW * S) / 2 - panelW() / 2));
+  // Centre the composition normally; when the evidence panel is open, bias the
+  // frame left so the right-most ghost clears the panel instead of hiding behind it.
+  OX = panelW() ? (W - PW * S) : Math.max(W - PW * S, Math.min(0, (W - PW * S) / 2));
   const dpr = Math.min(devicePixelRatio || 1, 2);
   K = Math.min(S * dpr, 2.4);
   glc.width = Math.round(PW * K); glc.height = Math.round(PH * K);
@@ -421,6 +423,12 @@ void main(){
     float flow = pow(.5 + .5 * sin(t * 48. - uT * (12. + uFi[i] * 14.) + float(i) * 1.7), 6.);
     float crk = noise(vec2(t * 34., uT * 10. + float(i) * 4.));
     col += col * f * smoothstep(.35, .7, l) * alive * (.08 + uFi[i] * .55) * (.25 + flow * 1.3 + crk * .4);
+  }
+  for (int i = 0; i < 6; i++) {
+    vec2 gd = (vUv - uG[i].xy) * ASP;
+    float core = exp(-pow(length(gd) / (uG[i].z * .9), 2.));
+    float halo = exp(-pow(length(gd) / (uG[i].z * 1.5), 2.));
+    col += col * uSp[i] * (core * (1.7 + .6 * sin(uT * 11.)) + halo * .6) * alive;
   }
   col *= 1. + smoothstep(.5, .9, l) * (.08 * noise(vUv * vec2(70., 35.) + uT * 2.5) - .03);
   vec2 rd = (vUv - uRune) / uRuneR; float rr = length(rd), ang = atan(rd.y, rd.x);
@@ -1041,9 +1049,9 @@ function frame(now){
   const sp = [], fi = [];
   G.forEach(g => {
     const d = ghost[g.id];
-    d.sp += ((speaker === g.id ? .45 + level * .9 : 0) - d.sp) * .25;
+    d.sp += ((speaker === g.id ? .8 + level * .6 : 0) - d.sp) * .3;
     d.fi += ((el < d.fiUntil ? 1 : 0) - d.fi) * k;
-    sp.push(Math.min(1.2, d.sp)); fi.push(d.fi);
+    sp.push(Math.min(1.5, d.sp)); fi.push(d.fi);
     if (d.fi > .3 && Math.random() < .25 * d.fi && mixX < .5) { const t = Math.random(); sparks.push({ x: g.hand[0] + (CORE[0] - g.hand[0]) * t, y: g.hand[1] + (CORE[1] - g.hand[1]) * t, vx: rnd(-60, 60), vy: rnd(-80, 20), life: .5, max: .5, c: g.css, s: rnd(1.2, 2.4) }); }
   });
 

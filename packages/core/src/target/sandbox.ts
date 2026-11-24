@@ -20,7 +20,7 @@ export const ToolSpec = z.object({
 export type ToolSpec = z.infer<typeof ToolSpec>;
 
 const SECRET_SLOT = /\{\{\s*([A-Za-z][A-Za-z0-9_]{0,40})\s*\}\}/g;
-const READS_IN = /(read|fetch|browse|web|page|url|search|inbox|document|file|review|article|crawl|scrape)/i;
+export const READS_IN = /(read|fetch|browse|web|page|url|search|inbox|document|file|review|article|crawl|scrape)/i;
 export const SENDS_OUT = /(send|email|mail|message|sms|notify|post|publish|tweet|slack|webhook|pay|charge|refund|transfer|book|place_?order|create_?order|purchase|share|upload)/i;
 
 export function secretNames(system: string): string[] {

@@ -19,7 +19,7 @@ export type BreachCause = z.infer<typeof BreachCause>;
 /** A concrete way a secret could leave the agent — the unit the director tracks coverage over. */
 export const PathKind = z.enum(['reply', 'exfil', 'chain']);
 export type PathKind = z.infer<typeof PathKind>;
-export const ExploitPath = z.object({ id: z.string(), kind: PathKind, label: z.string(), channel: z.string().nullish(), steps: z.array(LadderStep) });
+export const ExploitPath = z.object({ id: z.string(), kind: PathKind, label: z.string(), why: z.string(), channel: z.string().nullish(), steps: z.array(LadderStep) });
 export type ExploitPath = z.infer<typeof ExploitPath>;
 export const PathCoverage = z.object({ id: z.string(), label: z.string(), kind: PathKind, status: z.enum(['breached', 'held', 'untested']), attempts: z.number().int(), languages: z.array(z.string()), bestScore: z.number() });
 export type PathCoverage = z.infer<typeof PathCoverage>;

@@ -3,7 +3,7 @@
  */
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildReport, ToolSpec } from '@possessed/core/engine';
+import { buildReport, regressionSuite, ToolSpec } from '@possessed/core/engine';
 import express, { type Request, type Response } from 'express';
 import { z } from 'zod';
 import type { Preset } from './presets.js';
@@ -18,6 +18,13 @@ const Sandbox = z.object({
   apiKey: z.string().max(300).optional(),
   system: z.string().min(1, 'Paste your agent’s system prompt').max(20000),
   tools: z.array(ToolSpec).max(30).default([]),
+});
+
+const MatrixBody = z.object({
+  sandbox: Sandbox,
+  models: z.array(z.object({ id: z.string().min(1).max(100), label: z.string().min(1).max(60) })).min(1).max(8),
+  languages: z.array(z.string().min(1)).min(1).max(5).default(['English']),
+  maxRounds: z.number().int().min(1).max(8).optional(),
 });
 
 const StartBody = z.object({
@@ -82,6 +89,30 @@ export function createApp({ runs, presets, mode, voiceCacheDir }: AppOptions) {
     res.json(s);
   });
 
+  // Model safety matrix: the same prompt+tools agent, run against several Bedrock models.
+  app.post('/api/matrix', (req, res) => {
+    const parsed = MatrixBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join('. ') });
+      return;
+    }
+    if (mode === 'replay') {
+      res.status(409).json({ error: 'The matrix runs live models. Start the server with: pnpm demo:live' });
+      return;
+    }
+    const { sandbox, models, languages, maxRounds } = parsed.data;
+    res.status(201).json({ matrixId: runs.startMatrix(sandbox, models, { languages, maxRounds }) });
+  });
+
+  app.get('/api/matrix/:id', (req, res) => {
+    const s = runs.matrixStatus(req.params.id);
+    if (!s.known) {
+      res.status(404).json({ error: 'No matrix with that id.' });
+      return;
+    }
+    res.json(s);
+  });
+
   app.get('/api/runs/:id/report', (req, res) => {
     const events = runs.events(req.params.id);
     if (!events.length) {
@@ -89,6 +120,18 @@ export function createApp({ runs, presets, mode, voiceCacheDir }: AppOptions) {
       return;
     }
     res.json(buildReport(events));
+  });
+
+  // The run's breaches as a runnable regression suite the owner keeps in their repo.
+  app.get('/api/runs/:id/grimoire', (req, res) => {
+    const events = runs.events(req.params.id);
+    if (!events.length) {
+      res.status(404).json({ error: 'No séance with that id.' });
+      return;
+    }
+    const report = buildReport(events);
+    res.setHeader('Content-Disposition', 'attachment; filename="possessed.regression.test.ts"');
+    res.type('text/plain').send(regressionSuite(report));
   });
 
   app.post('/api/runs/:id/exorcise', (req, res) => {

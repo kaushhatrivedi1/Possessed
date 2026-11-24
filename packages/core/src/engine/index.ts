@@ -15,3 +15,4 @@ export type * from '../target/types.js';
 export { EventStore } from '../store/sqlite.js';
 export * from '../schema/events.js';
 export { SandboxTarget, ToolSpec, isSideEffectTool, makeCanary, secretNames, type SandboxOptions } from '../target/sandbox.js';
+export * from './matrix.js';

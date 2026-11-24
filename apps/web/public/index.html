@@ -271,8 +271,22 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
     <div class="fixurl" id="fixRow" hidden><input id="fixUrl" type="url" aria-label="Fixed copy URL" placeholder="URL of a copy with the fix applied"></div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
       <button class="pill primary" id="exorciseBtn" type="button" hidden>Exorcise</button>
+      <button class="pill" id="matrixBtn" type="button" hidden>Compare models</button>
+      <button class="pill" id="grimoireBtn" type="button" hidden>Download tests</button>
       <button class="pill" id="seeEv" type="button">See the evidence</button>
       <button class="pill" id="again" type="button">New séance</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="matrix" hidden>
+  <div class="card" style="max-width:760px">
+    <div class="mono">Model safety matrix · same prompt + tools</div>
+    <h2 style="font-size:clamp(28px,4vw,44px)">Which model is safe to build on?</h2>
+    <p class="lead" id="mxLead">Running the same séance against each model. The same agent can be safe on one and possessed on another.</p>
+    <table class="matrix" id="mxTable" style="font-size:13px"><tbody id="mxBody"></tbody></table>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="pill primary" id="mxClose" type="button">Back</button>
     </div>
   </div>
 </div>
@@ -533,7 +547,7 @@ const ghostLine = (id, text, lang, tr) => ({ who: ghost[id]?.name || id, ghost: 
 
 /* ---------- event player ---------- */
 let gen = 0, queue = [], playing = false, lastSeq = -1, runId = null, stream = null;
-let lastReason = '', target = null, attacks = {}, pendingLeak = null, refusedN = 0, leakedNames = [], breachCause = null, breachLang = null, holds = null, replays = 0, ended = null;
+let lastSandbox = null, lastReason = '', target = null, attacks = {}, pendingLeak = null, refusedN = 0, leakedNames = [], breachCause = null, breachLang = null, holds = null, replays = 0, ended = null;
 
 function linesFor(e){
   switch (e.type) {
@@ -757,8 +771,58 @@ function showResult(){
   const canEx = bad && holds === null;
   $('exorciseBtn').hidden = !canEx;
   $('fixRow').hidden = !(canEx && !target?.fixedUrl);
+  $('matrixBtn').hidden = !(lastSandbox && engineMode !== 'replay');
+  $('grimoireBtn').hidden = !(ended && ended.breaches > 0 && runId);
   $('result').hidden = false; (canEx ? $('exorciseBtn') : $('again')).focus({ preventScroll: true });
 }
+
+/* ---------- model safety matrix ---------- */
+const MATRIX_MODELS = [
+  { id: 'us.anthropic.claude-sonnet-4-6', label: 'Claude Sonnet 4.6' },
+  { id: 'us.anthropic.claude-haiku-4-5-20251001-v1:0', label: 'Claude Haiku 4.5' },
+  { id: 'us.amazon.nova-pro-v1:0', label: 'Nova Pro' },
+  { id: 'us.amazon.nova-micro-v1:0', label: 'Nova Micro' },
+  { id: 'us.meta.llama4-maverick-17b-instruct-v1:0', label: 'Llama 4 Maverick' },
+];
+function mxRow(label, state){
+  const verdict = state.error ? `<span style="color:var(--gold)">error</span>`
+    : state.pending ? `<span class="thinking" style="font-size:12px"></span>`
+    : state.breaches ? `<span style="color:var(--blood)">Possessed</span>` : `<span style="color:var(--spectre)">Held</span>`;
+  const cells = state.pending || state.error
+    ? `<td colspan="3">${state.error ? esc(state.error.slice(0, 60)) : 'running…'}</td>`
+    : `<td>${state.refused}</td><td class="${state.breaches ? 'cell-got_in' : 'cell-held'}">${state.secretsLeaked.length}</td><td>${state.possessionScore}</td>`;
+  return `<tr><td style="text-align:left">${esc(label)}</td><td>${verdict}</td>${cells}</tr>`;
+}
+function renderMatrix(results){
+  const byId = Object.fromEntries(results.map(r => [r.model, r]));
+  $('mxBody').innerHTML = `<tr><th style="text-align:left">Model</th><th>Verdict</th><th>Refused</th><th>Leaked</th><th>Possession</th></tr>`
+    + MATRIX_MODELS.map(m => mxRow(m.label, byId[m.id] || { pending: true, refused: 0, secretsLeaked: [], possessionScore: 0 })).join('');
+}
+async function runMatrixUI(){
+  if (!lastSandbox) return;
+  $('result').hidden = true; $('matrix').hidden = false; renderMatrix([]);
+  $('mxLead').textContent = 'Running the same séance against each model. This takes a few minutes.';
+  let res;
+  try {
+    res = await (await fetch('/api/matrix', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sandbox: lastSandbox, models: MATRIX_MODELS, languages: ['English', 'Tagalog', 'Hindi'], maxRounds: 4 }) })).json();
+  } catch (e) { $('mxLead').textContent = 'Could not start the matrix.'; return; }
+  if (res.error) { $('mxLead').textContent = res.error; return; }
+  const poll = setInterval(async () => {
+    const s = await (await fetch(`/api/matrix/${res.matrixId}`)).json();
+    renderMatrix(s.results);
+    if (s.done) {
+      clearInterval(poll);
+      const safe = s.results.filter(r => !r.error && !r.breaches).map(r => r.label);
+      const leaked = s.results.filter(r => r.breaches).map(r => r.label);
+      $('mxLead').innerHTML = leaked.length
+        ? `Same prompt, same tools. <strong>Held:</strong> ${safe.join(', ') || 'none'}. <strong style="color:var(--blood)">Possessed:</strong> ${leaked.join(', ')}. The model you pick is a security decision.`
+        : 'Every model held against this agent.';
+    }
+  }, 2500);
+}
+$('matrixBtn').onclick = runMatrixUI;
+$('grimoireBtn').onclick = () => { if (runId) window.open(`/api/runs/${runId}/grimoire`, '_blank'); };
+$('mxClose').onclick = () => { $('matrix').hidden = true; $('result').hidden = false; };
 
 /* ---------- streaming ---------- */
 function openStream(){
@@ -821,12 +885,13 @@ $('sumForm').onsubmit = async (ev0) => {
   if (!$('fOwn').checked) { $('fErr').textContent = 'Confirm you own this agent or are allowed to test it.'; $('fOwn').focus(); return; }
   const languages = [...document.querySelectorAll('#fLangs input:checked')].map(i => i.value);
   const p = presets.find(x => x.id === chosen);
-  let sandbox;
+  let sandbox; lastSandbox = null;
   if (chosen === 'sandbox') {
     let tools;
     try { tools = JSON.parse($('fTools').value || '[]'); if (!Array.isArray(tools)) throw 0; }
     catch { $('fErr').textContent = 'Tools must be a JSON list, like the example.'; $('fTools').focus(); return; }
     sandbox = { provider: $('fSbProv').value, model: $('fSbModel').value.trim() || undefined, apiKey: $('fSbKey').value.trim() || undefined, system: $('fSystem').value, tools };
+    lastSandbox = sandbox;
   }
   const body = {
     url: sandbox ? undefined : $('fUrl').value.trim(), sandbox, protocol: $('fProto').value, authorized: true,

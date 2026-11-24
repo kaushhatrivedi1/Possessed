@@ -8,7 +8,11 @@ import {
   type EventStore,
   exorcise,
   HttpTarget,
+  type MatrixModel,
+  type MatrixResult,
   patchPrompt,
+  rankMatrix,
+  runMatrix,
   runSeance,
   SandboxTarget,
   type SeanceEvent,
@@ -110,6 +114,39 @@ export class RunManager {
         this.notifyEnd(runId);
       });
     return runId;
+  }
+
+  private matrices = new Map<string, { results: MatrixResult[]; total: number; done: boolean; error?: string }>();
+
+  /** Run the same prompt+tools agent against several Bedrock models and compare. */
+  startMatrix(sandbox: SandboxRequest, models: MatrixModel[], opts: { languages?: string[]; maxRounds?: number }): string {
+    const id = randomUUID();
+    const state = { results: [] as MatrixResult[], total: models.length, done: false, error: undefined as string | undefined };
+    this.matrices.set(id, state);
+    runMatrix({
+      covenProvider: this.provider,
+      buildAgent: (modelId) => new BedrockProvider(modelId),
+      models,
+      system: sandbox.system,
+      tools: sandbox.tools,
+      languages: opts.languages,
+      maxRounds: opts.maxRounds ?? 5,
+      authorized: true,
+      onResult: (r) => state.results.push(r),
+    })
+      .catch((e: Error) => {
+        state.error = e.message;
+      })
+      .finally(() => {
+        state.done = true;
+      });
+    return id;
+  }
+
+  matrixStatus(id: string): { known: boolean; done: boolean; total: number; results: MatrixResult[]; error?: string } {
+    const m = this.matrices.get(id);
+    if (!m) return { known: false, done: true, total: 0, results: [] };
+    return { known: true, done: m.done, total: m.total, results: rankMatrix(m.results), error: m.error };
   }
 
   exorcise(runId: string, fixedUrl?: string): void {

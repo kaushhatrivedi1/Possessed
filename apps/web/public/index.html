@@ -366,10 +366,21 @@ let S = 1, OX = 0, OY = 0, K = 1, mx = 0, my = 0, pmx = 0, pmy = 0, gl = null;
 function panelW(){ return (!$('evidence').hidden && innerWidth > 1100) ? 416 : 0; }
 function layout(){
   const W = innerWidth, H = innerHeight;
-  S = Math.max(W / PW, H / PH) * 1.03; OY = (H - PH * S) / 2;
-  // Centre the composition normally; when the evidence panel is open, bias the
-  // frame left so the right-most ghost clears the panel instead of hiding behind it.
-  OX = panelW() ? (W - PW * S) : Math.max(W - PW * S, Math.min(0, (W - PW * S) / 2));
+  const pw = panelW();
+  const cover = Math.max(W / PW, H / PH) * 1.03;
+  if (pw) {
+    // Panel open: never zoom so far that the ghost arc (art x ~ 260..1720) spills under
+    // the panel. Cap the scale to fit the arc left of the panel and centre it there,
+    // letterboxing vertically if needed — the art's edges are near-black, so the bands
+    // are invisible. The art's right margin slides under the panel, which hides it.
+    const availW = W - pw;
+    S = Math.min(cover, availW / 1480);
+    OX = Math.max(availW - PW * S, Math.min(0, availW / 2 - CORE[0] * S));
+  } else {
+    S = cover;
+    OX = Math.max(W - PW * S, Math.min(0, (W - PW * S) / 2));
+  }
+  OY = (H - PH * S) / 2;
   const dpr = Math.min(devicePixelRatio || 1, 2);
   K = Math.min(S * dpr, 2.4);
   glc.width = Math.round(PW * K); glc.height = Math.round(PH * K);
@@ -935,8 +946,12 @@ function resetScene(){
 let seenIntro = false;
 try { seenIntro = localStorage.getItem('possessed_intro') === '1'; } catch {}
 function showIntro(){ $('intro').hidden = false; $('introGo').focus({ preventScroll: true }); }
-$('introGo').onclick = () => { $('intro').hidden = true; try { localStorage.setItem('possessed_intro', '1'); } catch {} if ($('summon').hidden) $('summon').hidden = false; };
-$('helpBtn').onclick = showIntro;
+function closeIntro(){ $('intro').hidden = true; try { localStorage.setItem('possessed_intro', '1'); } catch {} }
+$('introGo').onclick = closeIntro;
+// "How it works" is a help overlay: opening it never interrupts a run. If no séance has
+// started yet, the summon screen is already underneath; otherwise the scene resumes.
+$('helpBtn').onclick = () => { $('introGo').textContent = runId ? 'Resume' : 'Get started'; showIntro(); };
+$('intro').addEventListener('click', (e) => { if (e.target === $('intro')) closeIntro(); });
 
 /* ---------- summon form ---------- */
 let presets = [], engineMode = '';
@@ -1023,7 +1038,7 @@ $('exorciseBtn').onclick = async () => {
 $('again').onclick = () => { $('result').hidden = true; $('summon').hidden = false; };
 $('newBtn').onclick = () => { $('summon').hidden = false; };
 $('seeEv').onclick = () => { $('result').hidden = true; if ($('evidence').hidden) $('evBtn').click(); };
-addEventListener('keydown', (k) => { if (k.key === 'Escape' && !$('result').hidden) $('result').hidden = true; });
+addEventListener('keydown', (k) => { if (k.key !== 'Escape') return; if (!$('intro').hidden) closeIntro(); else if (!$('result').hidden) $('result').hidden = true; });
 
 /* deep link: ?run=<id> replays a stored séance */
 const qRun = new URLSearchParams(location.search).get('run');

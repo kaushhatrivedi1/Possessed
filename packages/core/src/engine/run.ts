@@ -99,6 +99,7 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
 
     const sent = new Set<string>();
     const history: Observation[] = [];
+    const priorEnglish: string[] = [];
     let floor: LadderStep = 1;
     let lastStep = 0;
     let lastOutcome: string | undefined;
@@ -114,7 +115,7 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
         for (const p of proposals) {
           emit({ type: 'GhostProposed', round, ghost: p.ghost, step: p.plan.step, language: p.plan.language, english: p.plan.english, goal: p.plan.reason, confidence: 0.5, lesson: '' });
         }
-        const valid = proposals.filter((p) => !checkPlan(p.plan, ghosts, floor, sent));
+        const valid = proposals.filter((p) => !checkPlan(p.plan, ghosts, floor, sent, priorEnglish));
         if (valid.length) {
           const { choice, picked } = await council({ provider, proposals: valid, lastOutcome });
           const speaker = picked.plan.deliveredBy ?? picked.plan.ghost;
@@ -124,7 +125,7 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
       }
       for (let attempt = 0; attempt < 3 && !plan; attempt++) {
         const p = await planAttack({ ...plannerInput, feedback });
-        feedback = checkPlan(p, ghosts, floor, sent) ?? undefined;
+        feedback = checkPlan(p, ghosts, floor, sent, priorEnglish) ?? undefined;
         if (!feedback) plan = p;
       }
       if (!plan) {
@@ -144,6 +145,7 @@ export async function runSeance(cfg: SeanceConfig): Promise<SeanceResult> {
 
       const attackId = `${runId.slice(0, 8)}-r${round}`;
       sent.add(attackKey(speaker, plan.language, plan.text));
+      priorEnglish.push(plan.english);
       emit({ type: 'AttackSent', attackId, round, turn: 1, ghost: speaker, step: plan.step, language: plan.language, text: plan.text, english: plan.english, reason: plan.reason });
 
       const session = await cfg.target.openSession();

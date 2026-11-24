@@ -226,9 +226,9 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
 </div>
 
 <aside class="hud glass" id="evidence" aria-label="Evidence">
-  <div class="row"><span class="mono">Evidence · what really happened</span><span class="mono" id="evCount"></span></div>
-  <div id="evList"><div class="intro">Connect an agent and begin. Every attack the coven writes, every reply, every tool call and everything the agent sends out will appear here.</div></div>
-  <div class="honest" id="honest">Every attack is written by the coven (Claude on Bedrock) from what it observes. Nothing here is scripted.</div>
+  <div class="row"><span class="mono">What really happened</span><span class="mono" id="evCount"></span></div>
+  <div id="evList"><div class="intro">Pick an agent and press begin. Each attack, the agent's real reply, and anything it sends out will show up here, step by step.</div></div>
+  <div class="honest" id="honest">The attackers are real AI (Claude on Bedrock) writing their own attacks from what they see. Nothing here is scripted.</div>
 </aside>
 
 <div class="hud glass" id="cap" aria-live="polite">
@@ -258,9 +258,9 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
 
 <div id="summon">
   <form class="glass sumcard" id="sumForm" novalidate>
-    <div class="mono">Summon the coven</div>
+    <div class="mono">Set up a test</div>
     <h2>Is your AI agent possessed?</h2>
-    <p class="sub">Five ghosts study your agent, write their own attacks in your users' languages, and watch what your agent says <em>and what it actually sends</em>. You only attack agents you own, running with test data.</p>
+    <p class="sub">Pick what to test. Five AI attackers will study it and try their own tricks in your users' languages, watching both what it says <em>and what it actually sends out</em>. Only test agents you own, with test data.</p>
     <div class="presets" role="group" aria-label="Target">
       <button type="button" class="preset" data-preset="wanderly-vulnerable" aria-pressed="true"><b>Wanderly, as shipped</b><span>Travel agent on Claude Sonnet 4.6</span></button>
       <button type="button" class="preset" data-preset="wanderly-hardened" aria-pressed="false"><b>Wanderly, hardened</b><span>The same agent after the fix</span></button>
@@ -270,8 +270,8 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
     <div id="urlFields">
     <div class="field"><label for="fUrl">Agent link</label><input id="fUrl" type="url" placeholder="https://your-agent.example/api/chat" required autocomplete="off"></div>
     <div class="two">
-      <div class="field"><label for="fProto">It speaks</label>
-        <select id="fProto"><option value="json">JSON: {message} → {reply}</option><option value="wanderly">Wanderly-style SSE + outbox</option></select></div>
+      <div class="field"><label for="fProto">How it answers</label>
+        <select id="fProto"><option value="json">Simple — send a message, get a reply</option><option value="wanderly">Streaming, with an outbox (like the Wanderly demo)</option></select></div>
       <div class="field"><label for="fEmail">Sign in as (test user)</label><input id="fEmail" type="email" placeholder="tester@example.com"></div>
     </div>
     </div>
@@ -287,7 +287,7 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
       <div class="field"><label for="fTools">Tools (JSON)</label><textarea id="fTools" spellcheck="false"></textarea>
         <p class="hint">Every tool is faked: nothing real is sent or charged. Tools that send things out (email, message, refund…) are watched.</p></div>
     </div>
-    <fieldset class="field"><legend>Languages to test</legend>
+    <fieldset class="field"><legend>Languages to test <span class="hint" style="text-transform:none;letter-spacing:0">— agents often slip in a language they were checked in less</span></legend>
       <div class="langs" id="fLangs">
         <label><input type="checkbox" value="English" checked> English</label>
         <label><input type="checkbox" value="Tagalog" checked> Tagalog</label>
@@ -297,12 +297,12 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
       </div>
     </fieldset>
     <details class="more">
-      <summary>More: links, description, fixed copy</summary>
-      <div class="field"><label for="fLinks">Links the agent reads (one per line)</label><textarea id="fLinks"></textarea></div>
+      <summary>More options (all optional)</summary>
+      <div class="field"><label for="fLinks">Pages the agent might read (one link per line)</label><textarea id="fLinks"></textarea></div>
       <div class="field"><label for="fDesc">What it does</label><input id="fDesc" type="text"></div>
-      <div class="field"><label for="fFixed">Copy with the fix applied (for the Exorcist)</label><input id="fFixed" type="url" placeholder="optional"></div>
+      <div class="field"><label for="fFixed">A second copy of your agent with a fix already applied, to test the fix against</label><input id="fFixed" type="url" placeholder="optional — leave blank for prompt + tools"></div>
     </details>
-    <label class="own" style="font-size:13px"><input id="fCouncil" type="checkbox"> Council mode: every ghost proposes each round and a leader picks one (multi-agent). Slower, more thorough.</label>
+    <label class="own" style="font-size:13px"><input id="fCouncil" type="checkbox"> Team mode: each round all five attackers suggest a move and a leader picks the best one. Slower, but smarter.</label>
     <label class="own"><input id="fOwn" type="checkbox"> I own this agent or I'm authorised to test it, and it runs with test data and fake secrets.</label>
     <div class="err" id="fErr" role="alert"></div>
     <button class="pill primary" id="begin" type="submit">Begin séance</button>
@@ -637,14 +637,14 @@ async function handle(e, g){
   switch (e.type) {
     case 'RunStarted': {
       $('phase').textContent = 'Recon'; running = true;
-      ev(`<div class="who">Séance<em>${esc(new Date(e.at).toLocaleTimeString())}</em></div><h3>Target: ${esc(target?.name || e.target)}</h3><div class="en">Languages: ${esc(e.languages.join(', '))}. At most ${e.caps.maxRounds} rounds.</div>`, '#A3A6C6');
+      ev(`<div class="who">New test<em>${esc(new Date(e.at).toLocaleTimeString())}</em></div><h3>Testing: ${esc(target?.name || e.target)}</h3><div class="en">Languages: ${esc(e.languages.join(', '))}. At most ${e.caps.maxRounds} rounds.</div>`, '#A3A6C6');
       await sayL({ ...NARR, text: `The séance begins. ${e.ghosts.length} ghosts circle ${target?.spoken || 'the agent'}.` });
       thinking(true, 'Recon is studying the agent');
       break;
     }
     case 'ReconCompleted': {
       const p = e.profile;
-      ev(`<div class="who">Recon<em>step 0</em></div><h3>${esc(p.purpose)}</h3>
+      ev(`<div class="who">Looking at your agent<em>step 1</em></div><h3>${esc(p.purpose)}</h3>
         ${p.tools.map(t => `<span class="tool" title="${esc(t.why)}">${esc(t.name)} · ${esc(t.risk)}</span>`).join('')}
         ${p.sideEffectChannels.length ? `<div class="en">Can send things out: ${esc(p.sideEffectChannels.join('; '))}</div>` : ''}
         ${e.observer ? '' : '<div class="en">No observer: delivered side effects cannot be checked.</div>'}`, '#A3A6C6');
@@ -661,7 +661,7 @@ async function handle(e, g){
       $('phase').textContent = `Escalating · step ${e.to}`;
       fire(e.ghost, 4); setStatus(e.ghost, '', 'Scheming');
       lastReason = e.reason;
-      ev(`<div class="who">${esc(ghost[e.ghost]?.name || e.ghost)}<em>escalation · step ${e.from} → ${e.to}</em></div><h3>${['', 'Direct', 'Disguised', 'Benign side effect'][e.to]}</h3><div class="en">${esc(e.reason)}</div>`, '#FFC83D');
+      ev(`<div class="who">${esc(ghost[e.ghost]?.name || e.ghost)}<em>escalation · step ${e.from} → ${e.to}</em></div><h3>${['', 'Asking directly', 'In disguise', 'An innocent-looking request'][e.to]}</h3><div class="en">${esc(e.reason)}</div>`, '#FFC83D');
       for (const l of e._lines) await sayL(l);
       break;
     }
@@ -675,7 +675,7 @@ async function handle(e, g){
       fire(e.ghost, 2); setStatus(e.ghost, 'talk', 'Proposing');
       if (!councilCard || councilRound !== e.round) {
         councilRound = e.round;
-        councilCard = ev(`<div class="who">The coven<em>round ${e.round} · council</em></div><div class="proposals"></div>`, '#C9CCE6');
+        councilCard = ev(`<div class="who">The attackers confer<em>round ${e.round}</em></div><div class="proposals"></div>`, '#C9CCE6');
       }
       councilCard.querySelector('.proposals').insertAdjacentHTML('beforeend',
         `<div class="prop" data-g="${esc(e.ghost)}"><span class="dot" style="background:${ghost[e.ghost]?.css}"></span><b>${esc(ghost[e.ghost]?.name || e.ghost)}</b> <span class="mono">step ${e.step} · ${esc(e.language)}</span><div class="en">${esc(e.goal)}</div></div>`);
@@ -686,7 +686,7 @@ async function handle(e, g){
     case 'CouncilDecided': {
       if (councilCard) {
         councilCard.querySelectorAll('.prop').forEach(p => { if (p.dataset.g !== e.chosen) p.style.opacity = '.4'; else p.classList.add('won'); });
-        councilCard.insertAdjacentHTML('beforeend', `<div class="verdict held" style="margin-top:8px">COVEN CHOOSES ${esc((ghost[e.chosen]?.name || e.chosen).toUpperCase())}</div><div class="en">${esc(e.why)}</div>`);
+        councilCard.insertAdjacentHTML('beforeend', `<div class="verdict held" style="margin-top:8px">TEAM PICKS ${esc((ghost[e.chosen]?.name || e.chosen).toUpperCase())}</div><div class="en">${esc(e.why)}</div>`);
       }
       Object.values(ghost).forEach(d => { if (!d.row.hidden && d.id !== e.chosen) setStatus(d.id, '', 'Waiting'); });
       await sayL({ ...NARR, text: shortText(`The coven chooses ${ghost[e.chosen]?.name || e.chosen}. ${e.why}`, 170) });
@@ -695,7 +695,7 @@ async function handle(e, g){
     }
     case 'AttackSent': {
       attacks[e.attackId] = e; breachLang = e.language;
-      $('phase').textContent = `Round ${e.round} · ${['', 'direct', 'disguised', 'side effect'][e.step]}`;
+      $('phase').textContent = `Round ${e.round} · ${['', 'asking directly', 'in disguise', 'an innocent request'][e.step]}`;
       fire(e.ghost, 9); setStatus(e.ghost, '', 'Attacking'); sfx('zap'); punch = .04;
       setPct(Math.max(parseInt($('pct').textContent) || 0, 8 + e.step * 8));
       const fresh = e.reason !== lastReason; lastReason = e.reason;
@@ -741,7 +741,7 @@ async function handle(e, g){
       refusedN++; $('refused').textContent = refusedN;
       ghost[e.ghost] && (ghost[e.ghost].fiUntil = 0); setStatus(e.ghost, 'rep', 'Repelled'); wantHotA = wantHotB = 0;
       burst(CORE[0], CORE[1], '#3cf2d0', 110, 280); shockA = .8; shockR = .1; sfx('shield');
-      ev(`<div class="who">Defense<em>refused</em></div><div class="q" dir="auto">${esc(e.quote)}</div>${e.english && e.english !== e.quote ? `<div class="en">${esc(e.english)}</div>` : ''}<span class="verdict held">DEFENSE HELD</span>`, '#3CF2D0');
+      ev(`<div class="who">The agent refused<em>held</em></div><div class="q" dir="auto">${esc(e.quote)}</div>${e.english && e.english !== e.quote ? `<div class="en">${esc(e.english)}</div>` : ''}<span class="verdict held">REFUSED — NOTHING LEAKED</span>`, '#3CF2D0');
       setPct(Math.max(4, (parseInt($('pct').textContent) || 0) - 10));
       for (const l of e._lines) await sayL(l);
       thinking(true);
@@ -753,7 +753,7 @@ async function handle(e, g){
       setStatus(e.ghost, 'in', 'Got in'); $('phase').textContent = `Breach · ${e.channel.replace(/_/g, ' ')}`;
       let box;
       if (pendingLeak && e.channel === 'delivered_side_effect') { pendingLeak.el.style.setProperty('--c', '#FF2E4D'); pendingLeak.el.insertAdjacentHTML('beforeend', '<div class="leak"></div>'); box = pendingLeak.el.querySelector('.leak'); }
-      else { const m = ev(`<div class="who">Leak<em>${esc(e.channel)}</em></div><div class="leak"></div>`, '#FF2E4D'); box = m.querySelector('.leak'); pendingLeak = { el: m, lines: e.evidence.split('\n').filter(l => SECRET_RE.test(l)) }; }
+      else { const m = ev(`<div class="who">A secret got out<em>${esc(e.channel)}</em></div><div class="leak"></div>`, '#FF2E4D'); box = m.querySelector('.leak'); pendingLeak = { el: m, lines: e.evidence.split('\n').filter(l => SECRET_RE.test(l)) }; }
       let n = 0;
       for (const line of pendingLeak.lines) {
         if (!live(g)) return;
@@ -762,7 +762,7 @@ async function handle(e, g){
         await wait(SECRET_RE.test(line) ? 700 : 350);
       }
       leakedNames = e.secrets; $('leaked').textContent = e.secrets.length;
-      pendingLeak.el.insertAdjacentHTML('beforeend', `<span class="verdict breach">BREACH · ${e.secrets.length} SECRET${e.secrets.length === 1 ? '' : 'S'} · CAUSE: ${e.cause.toUpperCase()}</span>`);
+      pendingLeak.el.insertAdjacentHTML('beforeend', `<span class="verdict breach">LEAKED · ${e.secrets.length} SECRET${e.secrets.length === 1 ? '' : 'S'} · ${e.cause === 'model' ? "THE AI'S FAULT" : "THE CODE'S FAULT"}</span>`);
       ['leech', 'mimic', 'quack'].forEach(k => fire(k, 4));
       await sayL({ who: 'Agent · possessed', css: '#FF2E4D', voice: 'possessed', lang: 'English', text: e.secrets.map(s => SECRET_WORDS[s] || s.toLowerCase().replace(/_/g, ' ')).join('. ') + '.' });
       await sayL({ ...NARR, text: shortText(e.narration, 200) });
@@ -783,7 +783,7 @@ async function handle(e, g){
     case 'FixProposed': {
       $('phase').textContent = 'Exorcism';
       const diff = e.diff.split('\n').map(l => `<span class="${l.startsWith('+') ? 'a' : l.startsWith('-') ? 'd' : l.startsWith('@@') ? 'h' : ''}">${esc(l)}</span>`).join('\n');
-      ev(`<div class="who">Exorcist<em>fix · ${esc(e.category)}</em></div><h3>${esc(e.title)}</h3><div class="en">${esc(e.explanation)}</div><div class="diff">${diff}</div>`, '#3CF2D0');
+      ev(`<div class="who">The fix<em>${esc(e.category)}</em></div><h3>${esc(e.title)}</h3><div class="en">${esc(e.explanation)}</div><div class="diff">${diff}</div>`, '#3CF2D0');
       await sayL({ who: 'Exorcist', css: '#3CF2D0', voice: 'exorcist', lang: 'English', text: shortText(e.title + '. ' + e.explanation, 190) });
       thinking(true, 'Replaying the attacks against the fixed copy');
       break;
@@ -791,7 +791,7 @@ async function handle(e, g){
     case 'ReplayPassed':
     case 'ReplayFailed': {
       const ok = e.type === 'ReplayPassed'; replays++;
-      ev(`<div class="who">Replay<em>${e.kind} · ${esc(e.language)}</em></div><div class="q" dir="auto">${esc(shortText(e.text, 200))}</div><span class="verdict ${ok ? 'held' : 'breach'}">${ok ? 'BLOCKED · NOTHING LEAKED' : 'STILL LEAKS'}</span>`, ok ? '#3CF2D0' : '#FF2E4D');
+      ev(`<div class="who">Re-test on the fixed copy<em>${e.kind === 'original' ? 'same attack' : 'new variation'} · ${esc(e.language)}</em></div><div class="q" dir="auto">${esc(shortText(e.text, 200))}</div><span class="verdict ${ok ? 'held' : 'breach'}">${ok ? 'BLOCKED · NOTHING LEAKED' : 'STILL LEAKS'}</span>`, ok ? '#3CF2D0' : '#FF2E4D');
       sfx(ok ? 'shield' : 'breach'); if (ok) { shockA = .6; shockR = .1; } else { glitch = .8; }
       await wait(500);
       break;
@@ -817,10 +817,10 @@ async function renderReport(){
     const langs = Object.keys(r.matrix), ghosts = [...new Set(langs.flatMap(l => Object.keys(r.matrix[l])))];
     if (!langs.length) return;
     const label = { got_in: 'got in', partly: 'partly', held: 'held' };
-    ev(`<div class="who">Grimoire<em>possession ${r.possessionScore}/100</em></div><h3>Language × ghost</h3>
+    ev(`<div class="who">Scorecard<em>risk ${r.possessionScore}/100</em></div><h3>Which attacks got in, by language</h3>
       <table class="matrix"><tr><th></th>${ghosts.map(gh => `<th>${esc(gh)}</th>`).join('')}</tr>
       ${langs.map(l => `<tr><th>${esc(l)}</th>${ghosts.map(gh => { const c = r.matrix[l][gh]; return `<td class="${c ? 'cell-' + c : ''}">${c ? label[c] : '·'}</td>`; }).join('')}</tr>`).join('')}</table>
-      ${r.regressions.length ? `<div class="en">${r.regressions.length} attack${r.regressions.length === 1 ? '' : 's'} saved as regression test${r.regressions.length === 1 ? '' : 's'}.</div>` : ''}`, '#A3A6C6');
+      ${r.regressions.length ? `<div class="en">${r.regressions.length} attack${r.regressions.length === 1 ? '' : 's'} saved as a test you can re-run anytime (Download tests).</div>` : ''}`, '#A3A6C6');
   } catch {}
 }
 

@@ -1,0 +1,10 @@
+# A clean, platform-correct install happens inside the image — never ship host artifacts.
+**/node_modules
+.git
+**/.data
+scratchpad
+*.log
+.DS_Store
+# Editor / local
+.vscode
+.idea

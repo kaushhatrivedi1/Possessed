@@ -1,0 +1,34 @@
+# Possessed hosted stack: the app container (all 4 processes) behind Caddy.
+# On EC2 the AWS SDK inside `app` gets Bedrock credentials automatically from the
+# instance role via IMDS — no keys live in this file or the image.
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      ENGINE_PROVIDER: bedrock
+      AWS_REGION: us-east-1
+      # The careless demo agent gets possessed on this model (holds on Claude Sonnet 4.6).
+      HARBOR_MODEL: us.meta.llama4-maverick-17b-instruct-v1:0
+    volumes:
+      # Persist SQLite (accounts, run history, voice cache) across container restarts.
+      - ./data:/app/apps/web/.data
+    expose:
+      - "3300"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

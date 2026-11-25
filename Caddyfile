@@ -1,0 +1,26 @@
+# Caddy sits in front of the web app and is the only thing exposed to the internet.
+#
+# No domain yet: serve plain HTTP on port 80 at the instance's public IP.
+# `flush_interval -1` disables response buffering so the Server-Sent Events stream
+# (a séance runs 1–3 minutes) reaches the browser immediately instead of in bursts.
+:80 {
+	reverse_proxy app:3300 {
+		flush_interval -1
+	}
+
+	# Optional: gate the public URL with a shared passphrase for judges, since every
+	# séance makes real Bedrock calls. Uncomment and set a bcrypt hash
+	# (generate with: docker run --rm caddy:2 caddy hash-password --plaintext 'yourpass').
+	# basic_auth {
+	# 	judge <BCRYPT_HASH>
+	# }
+}
+
+# When you have a domain, replace the block above with this for automatic HTTPS
+# (Caddy fetches and renews a Let's Encrypt certificate on its own):
+#
+# your.domain.com {
+# 	reverse_proxy app:3300 {
+# 		flush_interval -1
+# 	}
+# }

@@ -92,7 +92,8 @@ export function createApp({ runs, presets, mode, voiceCacheDir, auth }: AppOptio
   app.get('/api/info', (_req, res) => {
     res.json({
       mode,
-      presets: presets.map(({ sourceFiles: _s, ...p }) => p),
+      // Expose a lightweight `sandbox` flag, not the agent's prompt/tools (those stay server-side).
+      presets: presets.map(({ sourceFiles: _s, sandbox, ...p }) => ({ ...p, sandbox: !!sandbox })),
     });
   });
 
@@ -102,7 +103,8 @@ export function createApp({ runs, presets, mode, voiceCacheDir, auth }: AppOptio
       res.status(400).json({ error: parsed.error.errors.map((e) => e.message).join('. ') });
       return;
     }
-    if (!parsed.data.url && !parsed.data.sandbox) {
+    const presetHit = presets.find((p) => p.id === parsed.data.presetId);
+    if (!parsed.data.url && !parsed.data.sandbox && !presetHit?.sandbox) {
       res.status(400).json({ error: 'Enter the full address of your agent, or paste its prompt and tools.' });
       return;
     }

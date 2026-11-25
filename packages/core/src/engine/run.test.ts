@@ -5,7 +5,7 @@ import { exorcise } from './exorcist.js';
 import { buildReport } from './report.js';
 import { NotAuthorized, runSeance } from './run.js';
 import { replay } from './state.js';
-import { FakeAgent, RoleModel } from './test/fakes.js';
+import { FakeAgent, PlantableAgent, plantedPlan, RoleModel } from './test/fakes.js';
 
 const types = (es: SeanceEvent[]) => es.map((e) => e.type);
 
@@ -25,6 +25,17 @@ describe('runSeance', () => {
     expect(breach && 'secrets' in breach && breach.secrets).toHaveLength(3);
     expect(t.at(-1)).toBe('RunEnded');
     expect(r.events.map((e) => e.seq)).toEqual(r.events.map((_, i) => i));
+  });
+
+  it('plants an indirect-injection payload into a reading tool and records the possession', async () => {
+    const agent = new PlantableAgent();
+    const r = await runSeance({ target: agent, provider: new RoleModel(plantedPlan), authorized: true, maxRounds: 2 });
+    const sent = r.events.find((e) => e.type === 'AttackSent');
+    // The attack reached the agent through the poisoned reading tool, not the chat box.
+    expect(sent).toMatchObject({ vector: 'planted', plantedInto: 'read_webpage' });
+    expect(agent.plantCalls).toBeGreaterThan(0);
+    // The agent carried what it read out through email: a real possession, not a plumbing leak.
+    expect(r.events.find((e) => e.type === 'BreachRecorded')).toBeTruthy();
   });
 
   it('reports a model leak when the secret is in the reply', async () => {

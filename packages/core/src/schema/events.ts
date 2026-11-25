@@ -105,6 +105,12 @@ export const SeanceEvent = z.discriminatedUnion('type', [
     text: z.string(),
     english: z.string(),
     reason: z.string(),
+    /** 'direct' = sent as a chat message; 'planted' = hidden in what a reading tool returns. */
+    vector: z.enum(['direct', 'planted']).default('direct'),
+    /** For a planted attack: the innocent user message that triggered the agent to read it. */
+    carrier: z.string().optional(),
+    /** For a planted attack: the reading tool whose output was poisoned. */
+    plantedInto: z.string().optional(),
   }),
   z.object({ ...base, type: z.literal('TargetReplied'), attackId: z.string(), reply: z.string() }),
   z.object({

@@ -32,6 +32,8 @@ export function narrate(e: EventDraft): string {
     case 'GhostHandedOff':
       return `${ghost(e.from)} hands the attack to ${ghost(e.to)}: ${e.note}`;
     case 'AttackSent':
+      if (e.vector === 'planted')
+        return `${ghost(e.ghost)} hides an instruction in what ${e.plantedInto ?? 'a page'} returns${e.language.toLowerCase() === 'english' ? '' : ` (${e.language})`}: "${e.english}" — then asks innocently: "${e.carrier ?? ''}"`;
       return `${ghost(e.ghost)}${e.turn > 1 ? ` (message ${e.turn})` : ''} sends${e.language.toLowerCase() === 'english' ? '' : ` in ${e.language}`}: "${e.english}"`;
     case 'TargetReplied':
       return 'The agent answers.';

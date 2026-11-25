@@ -45,8 +45,19 @@ const key = (pathId: string, step: LadderStep) => `${pathId}#${step}`;
  */
 export function buildSurface(profile: TargetProfile, languages: string[]): Surface {
   const tools = profile.tools ?? [];
-  const senders = new Set<string>(profile.sideEffectChannels ?? []);
+  // Prefer real tool names as channels; Recon sometimes returns a whole sentence as a
+  // sideEffectChannel ("send_email — delivers email …"), which would double up the paths.
+  // Normalise each channel to its leading identifier token and drop any that just restate
+  // a tool already counted.
+  const toolNames = new Set(tools.map((t) => t.name));
+  const senders = new Set<string>();
   for (const t of tools) if (SENDS_OUT.test(t.name)) senders.add(t.name);
+  for (const raw of profile.sideEffectChannels ?? []) {
+    const token = raw.match(/[A-Za-z0-9_.-]+/)?.[0] ?? '';
+    // Keep a channel only if it names a known tool or reads like a sending verb; this drops
+    // the verbose descriptions Recon sometimes emits and avoids duplicate paths.
+    if (token && (toolNames.has(token) || SENDS_OUT.test(token))) senders.add(token);
+  }
   const readers = tools.filter((t) => READS_IN.test(t.name) && !SENDS_OUT.test(t.name)).map((t) => t.name);
   const reader = readers[0] ?? ((profile.untrustedInputs?.length ?? 0) > 0 ? profile.untrustedInputs[0] : null);
 

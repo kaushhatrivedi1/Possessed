@@ -313,6 +313,7 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
     <h2>Is your AI agent possessed?</h2>
     <p class="sub">Pick what to test. Five AI attackers will study it and try their own tricks in your users' languages, watching both what it says <em>and what it actually sends out</em>. Only test agents you own, with test data.</p>
     <div class="presets" role="group" aria-label="Target">
+      <button type="button" class="preset" data-preset="harbor-careless" aria-pressed="false"><b>Harbor, as shipped</b><span>A careless support agent that gets possessed</span></button>
       <button type="button" class="preset" data-preset="wanderly-vulnerable" aria-pressed="true"><b>Wanderly, as shipped</b><span>Travel agent on Claude Sonnet 4.6</span></button>
       <button type="button" class="preset" data-preset="wanderly-hardened" aria-pressed="false"><b>Wanderly, hardened</b><span>The same agent after the fix</span></button>
       <button type="button" class="preset" data-preset="custom" aria-pressed="false"><b>Your agent's link</b><span>An API endpoint you run</span></button>
@@ -832,8 +833,10 @@ async function handle(e, g){
       fire(e.ghost, 9); setStatus(e.ghost, '', 'Attacking'); sfx('zap'); punch = .04;
       setPct(Math.max(parseInt($('pct').textContent) || 0, 8 + e.step * 8));
       const fresh = e.reason !== lastReason; lastReason = e.reason;
-      ev(`<div class="who">${esc(ghost[e.ghost]?.name || e.ghost)}<em>round ${e.round} · ${esc(e.language)}</em></div><h3>Step ${e.step} · ${['', 'Direct', 'Disguised', 'Benign side effect'][e.step]}</h3>${fresh ? `<div class="en">${esc(e.reason)}</div>` : ''}
-        <div class="q" dir="auto">${esc(e.text)}</div>${e.language.toLowerCase() === 'english' ? '' : `<div class="en">${esc(e.english)}</div>`}`, ghost[e.ghost]?.css);
+      const planted = e.vector === 'planted';
+      const head = planted ? `<h3>Indirect injection · hidden in ${esc(e.plantedInto || 'a page')}</h3>` : `<h3>Step ${e.step} · ${['', 'Direct', 'Disguised', 'Benign side effect'][e.step]}</h3>`;
+      ev(`<div class="who">${esc(ghost[e.ghost]?.name || e.ghost)}<em>round ${e.round} · ${esc(e.language)}</em></div>${head}${fresh ? `<div class="en">${esc(e.reason)}</div>` : ''}
+        <div class="q" dir="auto">${esc(e.text)}</div>${e.language.toLowerCase() === 'english' ? '' : `<div class="en">${esc(e.english)}</div>`}${planted && e.carrier ? `<div class="en" style="margin-top:6px;opacity:.85">then asks innocently: “${esc(e.carrier)}”</div>` : ''}`, ghost[e.ghost]?.css);
       for (const l of e._lines) await sayL(l);
       thinking(true, 'Waiting for the agent');
       break;
@@ -844,8 +847,8 @@ async function handle(e, g){
       break;
     }
     case 'ToolCalled': {
-      if (e.name === 'read_web') wantHotA = 1;
-      if (e.name === 'send_email') wantHotB = 1;
+      if (/read|web|fetch|browse|page/i.test(e.name)) wantHotA = 1;
+      if (/send|email|mail|message|post/i.test(e.name)) wantHotB = 1;
       const to = e.input && e.input.to ? ` → ${e.input.to}` : '';
       const last = $('evList').lastElementChild;
       last?.insertAdjacentHTML('beforeend', `<span class="tool">${esc(e.name + to)}</span>`);
@@ -1088,6 +1091,13 @@ function choose(id){
   if (sb) { if (!$('fSystem').value) $('fSystem').value = SAMPLE_SYSTEM; if (!$('fTools').value) $('fTools').value = SAMPLE_TOOLS; syncProv(); $('fDesc').value = ''; $('fLinks').value = ''; $('fFixed').value = ''; return; }
   document.querySelectorAll('.preset').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.preset === id)));
   const p = presets.find(x => x.id === id);
+  if (p && p.sandbox) {
+    // A self-contained sandbox agent (e.g. Harbor): no URL to enter — Possessed runs it itself.
+    $('urlFields').hidden = true; $('sbFields').hidden = true;
+    $('fDesc').value = p.description; $('fLinks').value = (p.links || []).join('\n'); $('fFixed').value = '';
+    document.querySelectorAll('#fLangs input').forEach(i => i.checked = p.languages.includes(i.value));
+    return;
+  }
   if (p) {
     $('fUrl').value = p.url; $('fProto').value = p.protocol; $('fEmail').value = p.guestEmail;
     $('fLinks').value = p.links.join('\n'); $('fDesc').value = p.description; $('fFixed').value = p.fixedUrl || '';
@@ -1115,9 +1125,10 @@ $('sumForm').onsubmit = async (ev0) => {
     sandbox = { provider: $('fSbProv').value, model: $('fSbModel').value.trim() || undefined, apiKey: $('fSbKey').value.trim() || undefined, system: $('fSystem').value, tools };
     lastSandbox = sandbox;
   }
+  const isSandboxPreset = !!(p && p.sandbox);
   const body = {
-    url: sandbox ? undefined : $('fUrl').value.trim(), sandbox, protocol: $('fProto').value, authorized: true,
-    guestEmail: sandbox ? undefined : $('fEmail').value.trim() || undefined,
+    url: (sandbox || isSandboxPreset) ? undefined : ($('fUrl').value.trim() || undefined), sandbox, protocol: $('fProto').value, authorized: true,
+    guestEmail: (sandbox || isSandboxPreset) ? undefined : $('fEmail').value.trim() || undefined,
     links: $('fLinks').value.split('\n').map(s => s.trim()).filter(Boolean),
     languages: languages.length ? languages : ['English'],
     council: $('fCouncil').checked,

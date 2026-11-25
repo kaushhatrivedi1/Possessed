@@ -86,9 +86,21 @@ export class RunManager {
     for (const l of this.live.get(runId)?.listeners ?? []) l(e);
   }
 
-  start(req: StartRequest): string {
+  start(reqIn: StartRequest): string {
     const runId = randomUUID();
-    const preset = this.presets.find((p) => p.id === req.presetId);
+    const preset = this.presets.find((p) => p.id === reqIn.presetId);
+    // A sandbox preset is a self-contained agent: expand it into the request so the whole
+    // pipeline (target, Exorcist, downloads) treats it like a prompt+tools run.
+    const req: StartRequest = preset?.sandbox
+      ? {
+          ...reqIn,
+          sandbox: reqIn.sandbox ?? { provider: preset.sandbox.provider, model: preset.sandbox.model, system: preset.sandbox.system, tools: preset.sandbox.tools as unknown as ToolSpec[] },
+          description: reqIn.description ?? preset.description,
+          languages: reqIn.languages ?? preset.languages,
+          links: reqIn.links ?? preset.links,
+          guestEmail: reqIn.guestEmail ?? preset.guestEmail,
+        }
+      : reqIn;
     const target = this.makeTarget(req);
     const live: Live = { req, target, attacks: [], listeners: new Set(), done: false, exorcising: false };
     this.live.set(runId, live);

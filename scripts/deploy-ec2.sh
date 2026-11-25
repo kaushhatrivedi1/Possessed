@@ -84,6 +84,12 @@ IID="$(aws ec2 run-instances --region "$REGION" --image-id "$AMI" \
   --query 'Instances[0].InstanceId' --output text)"
 echo "Launched $IID — waiting for it to come up..."
 aws ec2 wait instance-running --region "$REGION" --instance-ids "$IID"
+
+# Containers reach the instance role through IMDS, which is one network hop away by
+# default — the Docker bridge adds a hop, so raise the limit to 2 or the AWS SDK inside
+# the container can't get Bedrock credentials.
+aws ec2 modify-instance-metadata-options --region "$REGION" --instance-id "$IID" \
+  --http-put-response-hop-limit 2 --http-endpoint enabled >/dev/null
 IP="$(aws ec2 describe-instances --region "$REGION" --instance-ids "$IID" \
   --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)"
 

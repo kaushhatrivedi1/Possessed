@@ -32,7 +32,13 @@ the `rsync` + `ssh` commands to copy the code up and start the stack. Then open 
 2. **Security group** `possessed-sg` in your default VPC — inbound TCP **80** from `0.0.0.0/0`,
    inbound TCP **22** from your IP. (Add **443** later if you attach a domain.)
 3. **Launch** a `t3.small`, Amazon Linux 2023, 16 GB gp3 root, the `possessed-ec2` instance profile,
-   `possessed-sg`, and your key pair.
+   `possessed-sg`, and your key pair. Then raise the IMDS hop limit to 2 so the **container** can
+   reach the instance role (the Docker bridge adds a network hop; the default limit of 1 blocks it,
+   and Bedrock calls fail with no credentials):
+   ```bash
+   aws ec2 modify-instance-metadata-options --instance-id <id> \
+     --http-put-response-hop-limit 2 --http-endpoint enabled
+   ```
 4. **Install Docker** on the box:
    ```bash
    sudo dnf install -y docker rsync && sudo systemctl enable --now docker

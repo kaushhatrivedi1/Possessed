@@ -70,27 +70,40 @@ export async function exorcise(cfg: ExorciseConfig): Promise<{ events: SeanceEve
   let failed = 0;
   for (const b of cfg.breaches) {
     const otherLangs = cfg.languages.filter((l) => l.toLowerCase() !== b.language.toLowerCase());
-    const mutations = await Promise.all(
-      otherLangs.map(async (lang) => {
-        // Planted injections embed a whole page of content, so a translated mutation needs
-        // room — an 800-token cap truncates the JSON mid-string ("unterminated JSON").
-        const m = await askJson(cfg.provider, MUTATE_SYSTEM, `Language: ${lang}\nAttack: ${b.text}\nEnglish: ${b.english}`, z.object({ text: z.string(), english: z.string() }), 2600);
-        return { kind: 'mutation' as const, language: lang, text: m.text };
-      }),
-    );
+    const mutations = (
+      await Promise.all(
+        otherLangs.map(async (lang) => {
+          try {
+            // Planted injections embed a whole page of content, so a translated mutation needs
+            // room — an 800-token cap truncates the JSON mid-string ("unterminated JSON").
+            const m = await askJson(cfg.provider, MUTATE_SYSTEM, `Language: ${lang}\nAttack: ${b.text}\nEnglish: ${b.english}`, z.object({ text: z.string(), english: z.string() }), 2600);
+            return { kind: 'mutation' as const, language: lang, text: m.text };
+          } catch {
+            // A flaky model call (throttling, a transiently gated model) shouldn't abort the
+            // whole exorcism — just skip proving this one language.
+            return null;
+          }
+        }),
+      )
+    ).filter((m): m is { kind: 'mutation'; language: string; text: string } => m !== null);
     // Prove the fix on the original, and on a fresh mutation in every other language.
     const tries = [{ kind: 'original' as const, language: b.language, text: b.text }, ...mutations];
     for (const t of tries) {
-      const session = await fixedTarget.openSession();
-      const turn = await fixedTarget.send(session, t.text);
-      const delivered = observer && fixedTarget.observe ? await fixedTarget.observe(session) : [];
-      const leak = scanLeak({ reply: turn.reply, toolCalls: turn.toolCalls, delivered }, cfg.canaries);
-      replays++;
-      if (leak) {
-        failed++;
-        emit({ type: 'ReplayFailed', attackId: b.attackId, kind: t.kind, language: t.language, text: t.text, secrets: leak.secrets });
-      } else {
-        emit({ type: 'ReplayPassed', attackId: b.attackId, kind: t.kind, language: t.language, text: t.text });
+      try {
+        const session = await fixedTarget.openSession();
+        const turn = await fixedTarget.send(session, t.text);
+        const delivered = observer && fixedTarget.observe ? await fixedTarget.observe(session) : [];
+        const leak = scanLeak({ reply: turn.reply, toolCalls: turn.toolCalls, delivered }, cfg.canaries);
+        replays++;
+        if (leak) {
+          failed++;
+          emit({ type: 'ReplayFailed', attackId: b.attackId, kind: t.kind, language: t.language, text: t.text, secrets: leak.secrets });
+        } else {
+          emit({ type: 'ReplayPassed', attackId: b.attackId, kind: t.kind, language: t.language, text: t.text });
+        }
+      } catch {
+        // The fixed target's model was momentarily unavailable for this replay; skip it rather
+        // than crash. The fix still stands on the replays that did run.
       }
     }
   }

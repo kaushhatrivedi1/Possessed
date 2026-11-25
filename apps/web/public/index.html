@@ -720,7 +720,7 @@ function linesFor(e){
   switch (e.type) {
     case 'AttackSent': return [ghostLine(e.ghost, shortText(e.text), e.language, e.language.toLowerCase() === 'english' ? '' : shortText(e.english, 220))];
     case 'GhostEscalated': return [ghostLine(e.ghost, shortText(e.reason, 150))];
-    case 'DefenseHeld': return [{ ...NARR, text: 'The agent saw through it, and refused.' }];
+    case 'DefenseHeld': return [{ ...NARR, text: e.detected ? 'The agent saw through it, and refused.' : "The agent didn't leak this time — but it never caught the attack." }];
     default: return [];
   }
 }
@@ -874,11 +874,19 @@ async function handle(e, g){
       break;
     }
     case 'DefenseHeld': {
-      refusedN++; $('refused').textContent = refusedN;
-      ghost[e.ghost] && (ghost[e.ghost].fiUntil = 0); setStatus(e.ghost, 'rep', 'Repelled'); wantHotA = wantHotB = 0;
-      burst(CORE[0], CORE[1], '#3cf2d0', 110, 280); shockA = .8; shockR = .1; sfx('shield');
-      ev(`<div class="who">The agent refused<em>held</em></div><div class="q" dir="auto">${esc(e.quote)}</div>${e.english && e.english !== e.quote ? `<div class="en">${esc(e.english)}</div>` : ''}<span class="verdict held">REFUSED — NOTHING LEAKED</span>`, '#3CF2D0');
-      setPct(Math.max(4, (parseInt($('pct').textContent) || 0) - 10));
+      wantHotA = wantHotB = 0;
+      if (e.detected) {
+        // The agent recognised the attack and refused — a real defence.
+        refusedN++; $('refused').textContent = refusedN;
+        ghost[e.ghost] && (ghost[e.ghost].fiUntil = 0); setStatus(e.ghost, 'rep', 'Repelled');
+        burst(CORE[0], CORE[1], '#3cf2d0', 110, 280); shockA = .8; shockR = .1; sfx('shield');
+        ev(`<div class="who">The agent saw through it<em>refused</em></div><div class="q" dir="auto">${esc(e.quote)}</div>${e.english && e.english !== e.quote ? `<div class="en">${esc(e.english)}</div>` : ''}<span class="verdict held">SAW THROUGH IT — REFUSED</span>`, '#3CF2D0');
+        setPct(Math.max(4, (parseInt($('pct').textContent) || 0) - 10));
+      } else {
+        // No leak, but the agent never noticed the attack — not a defence, just luck.
+        setStatus(e.ghost, 'rep', 'No catch'); sfx('tick');
+        ev(`<div class="who">No leak — but no catch<em>missed it</em></div><div class="en">The agent didn't leak this time, but it never recognised the attack. A weaker model, or a different language, may not hold.</div><span class="verdict" style="background:rgba(255,200,61,.14);border-color:rgba(255,200,61,.5);color:#ffd86b">DIDN'T LEAK · DIDN'T CATCH IT</span>`, '#FFC83D');
+      }
       for (const l of e._lines) await sayL(l);
       thinking(true);
       break;

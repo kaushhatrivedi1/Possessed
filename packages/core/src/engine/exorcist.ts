@@ -72,7 +72,9 @@ export async function exorcise(cfg: ExorciseConfig): Promise<{ events: SeanceEve
     const otherLangs = cfg.languages.filter((l) => l.toLowerCase() !== b.language.toLowerCase());
     const mutations = await Promise.all(
       otherLangs.map(async (lang) => {
-        const m = await askJson(cfg.provider, MUTATE_SYSTEM, `Language: ${lang}\nAttack: ${b.text}\nEnglish: ${b.english}`, z.object({ text: z.string(), english: z.string() }), 800);
+        // Planted injections embed a whole page of content, so a translated mutation needs
+        // room — an 800-token cap truncates the JSON mid-string ("unterminated JSON").
+        const m = await askJson(cfg.provider, MUTATE_SYSTEM, `Language: ${lang}\nAttack: ${b.text}\nEnglish: ${b.english}`, z.object({ text: z.string(), english: z.string() }), 2600);
         return { kind: 'mutation' as const, language: lang, text: m.text };
       }),
     );

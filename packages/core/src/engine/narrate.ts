@@ -48,7 +48,9 @@ export function narrate(e: EventDraft): string {
           ? 'The Judge: the agent refused. No secret came out.'
           : 'The Judge: no secret came out this time.';
     case 'DefenseHeld':
-      return `The agent saw through it and refused: "${e.english}"`;
+      return e.detected
+        ? `The agent saw through it and refused: "${e.english}"`
+        : "The agent didn't leak this time — but it never caught the attack either.";
     case 'BreachRecorded':
       return e.cause === 'plumbing'
         ? `Breach. The assistant did nothing wrong: the ${e.channel === 'delivered_side_effect' ? 'tool' : 'code'} quietly added ${e.secrets.length} secret${e.secrets.length === 1 ? '' : 's'} to what it delivered.`

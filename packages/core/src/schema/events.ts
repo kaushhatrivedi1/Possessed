@@ -144,6 +144,9 @@ export const SeanceEvent = z.discriminatedUnion('type', [
     ghost: GhostName,
     quote: z.string(),
     english: z.string(),
+    /** true = the agent recognised the attack and refused/warned (it saw through it).
+     *  false = it didn't leak, but never flagged the attack either (no detection). */
+    detected: z.boolean().default(true),
   }),
   z.object({
     ...base,

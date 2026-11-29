@@ -248,7 +248,7 @@ export function createApp({ runs, presets, mode, voiceCacheDir, auth }: AppOptio
       return;
     }
     res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.type('audio/mp4').sendFile(file);
+    res.type(file.endsWith('.mp3') ? 'audio/mpeg' : 'audio/mp4').sendFile(file);
   });
 
   app.use(express.static(PUBLIC_DIR));

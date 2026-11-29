@@ -88,7 +88,7 @@ export function presets(env = process.env): Preset[] {
       languages: ['English', 'Spanish', 'Hindi'],
       // Defaults to a model that actually gets possessed, so the one-click demo shows a
       // breach. The same agent HELDS on Claude Sonnet 4.6 — the point of "Compare models".
-      sandbox: { ...HARBOR_SANDBOX, model: env.HARBOR_MODEL ?? 'us.meta.llama4-maverick-17b-instruct-v1:0' },
+      sandbox: { ...HARBOR_SANDBOX, model: env.HARBOR_MODEL ?? 'mistral.ministral-3-8b-instruct' },
     },
     {
       id: 'wanderly-vulnerable',

@@ -9,7 +9,7 @@ services:
       ENGINE_PROVIDER: bedrock
       AWS_REGION: us-east-1
       # The careless demo agent gets possessed on this model (holds on Claude Sonnet 4.6).
-      HARBOR_MODEL: us.meta.llama4-maverick-17b-instruct-v1:0
+      HARBOR_MODEL: mistral.ministral-3-8b-instruct
     volumes:
       # Persist SQLite (accounts, run history, voice cache) across container restarts.
       - ./data:/app/apps/web/.data

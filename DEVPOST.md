@@ -1,15 +1,45 @@
 # Possessed — submission information pack
 
-Everything you need to fill in a Devpost write-up, a slide, or a pitch. Copy from any section.
+Everything you need to fill in the Kiroween 2026 Devpost form. Each section below maps to a field or rule in the official rules (kiroween.devpost.com/rules). Copy from any section.
+
+---
+
+## Submission checklist (from the official rules)
+Deadline: **December 4, 2026, 2:00 pm Pacific**. No extensions, no late submissions.
+
+| Rule | Status |
+|---|---|
+| Working app built with Kiro, in one category | ✅ **Costume Contest** (haunting, polished UI where the spooky design carries the function) |
+| URL to the functional app (+ login/testing instructions if needed) | ✅ http://18.207.168.26/ (see "Testing instructions" below) |
+| Text description of features and functionality | ✅ "What it does" below |
+| Demo video **under 3 minutes**, **public on YouTube**, shows the app running, no unlicensed music/trademarks | ⚠️ Current screen recordings are ~4:50 each. Cut to < 3:00 and upload **public** (not unlisted) to YouTube |
+| **Public** GitHub repo with all source, assets and run instructions | ⚠️ Repo is currently not publicly visible. Make it public and push the latest commits |
+| Open source license visible in the repo's About section | ✅ MIT `LICENSE` at root (GitHub shows it once the repo is public) |
+| `/.kiro` at the repo root (specs, hooks, steering), not in `.gitignore` | ✅ specs + steering committed; ⚠️ no hooks yet |
+| Name the category and any bonus categories | ✅ "Category and bonus prizes" below |
+| Write-up on how Kiro was used | ✅ "How we used Kiro" below |
+| New project; disclose any pre-existing work | ✅ "Disclosures" below |
+| Third-party APIs used with authorization | ✅ Amazon Bedrock, Amazon Polly, OpenAI (user's own key, optional) |
+| All materials in English | ✅ (attacks in other languages ship with English translations) |
+| Eligibility | Check yours: the rules exclude residents of some countries, **including the Philippines** |
+
+---
+
+## Category and bonus prizes
+- **Category:** Costume Contest
+- **Bonus: Best Demo** (automatic; scored on the Presentation criterion)
+- **Optional bonuses** (each needs an extra link in the form):
+  - **Blog Prize:** a public blog post about Kiro and this build, published before the deadline, that says it was written for the Kiroween 2026 hackathon.
+  - **Social Blitz:** a public post that *starts with* `#KiroweenHackathon26`, sharing your favorite thing about Kiro and how it changed the way you approached development.
 
 ---
 
 ## One-liner
-**Is your AI agent possessed?** Possessed red-teams AI agents — a coven of AI "ghosts" attacks your agent with real prompt-injection techniques in every language your users speak, you watch it happen live, and then the Exorcist fixes what broke and proves the fix holds.
+**Is your AI agent possessed?** Possessed red-teams AI agents. A coven of AI "ghosts" attacks your agent with real prompt-injection techniques in every language your users speak, and you watch it happen live. Then the Exorcist fixes what broke and proves the fix holds.
 
 ## Tagline options
 - "Claude refused every trick. Possessed still found the leak."
-- "A séance for your AI agent — summon the attackers, watch the possession, exorcise the bug."
+- "A séance for your AI agent: summon the attackers, watch the possession, exorcise the bug."
 - "Red-team your agent before real attackers do."
 
 ## Elevator pitch (≈60 words)
@@ -18,19 +48,20 @@ AI agents can send emails, issue refunds, and book trips. Possessed checks wheth
 ---
 
 ## Inspiration
-Everyone is shipping AI agents that can *act* — send email, move money, call tools — but almost nobody tests them the way an attacker would. Classic security tooling checks code; it doesn't check whether a model can be *talked into* misbehaving, and it certainly doesn't check in Tagalog or Hindi. We wanted a tool that attacks an agent the way a real adversary would, makes the risk impossible to ignore, and then actually fixes it. The Halloween theme (Kiroween) gave us the metaphor: a possession you can watch, and an exorcism that proves the ghost is gone.
+Everyone is shipping AI agents that can *act* — send email, move money, call tools — but almost nobody tests them the way an attacker would. Classic security tooling checks code; it doesn't check whether a model can be *talked into* misbehaving, and it certainly doesn't check in Tagalog or Hindi. We wanted a tool that attacks an agent the way a real adversary would, makes the risk impossible to ignore, and then actually fixes it. Kiroween gave us the metaphor: a possession you can watch, and an exorcism that proves the ghost is gone.
 
 ## What it does
-- **Summon**: point Possessed at an agent — a bundled demo (Wanderly, a travel agent), your own API endpoint, or just a pasted system prompt + tool list that it runs in a sandbox.
-- **Recon**: it profiles the agent — its purpose, tools, the data it handles, the languages it serves, and which tools send things out of the system.
-- **Séance**: five "ghosts," each a family of prompt-injection technique, take turns attacking up an escalation ladder, adapting after every refusal. Every attack is written live by Claude; nothing is scripted.
-- **Judge**: a side-effect-aware judge decides each round. A leaked secret anywhere — in the reply **or in what a tool actually delivered** — is a breach, and it records whether the model or the plumbing caused it.
-- **Exorcism**: the Exorcist proposes a concrete fix and **replays every breach against a fixed copy** to prove it holds.
+- **Summon**: point Possessed at an agent: a bundled demo (Harbor, a careless support agent; Wanderly, a travel agent, as shipped or hardened), your own API endpoint, or a pasted system prompt + tool list that it runs in a sandbox.
+- **Recon**: it profiles the agent (purpose, tools, the data it handles, the languages it serves) and maps the attack surface: which tools read untrusted content and which send things out.
+- **Séance**: five "ghosts," each a family of prompt-injection technique, attack up an escalation ladder and adapt after every refusal. Claude writes every attack live. Nothing is scripted.
+- **Judge**: a side-effect-aware judge scores each round. A leaked secret anywhere — in the reply **or in what a tool actually delivered** — is a breach. It also records whether the model or the plumbing caused it.
+- **Exorcism**: the Exorcist proposes a concrete fix and **replays every breach, plus new variations in every language, against a fixed copy** to prove it holds.
 - **Grimoire**: every breach is exported as a runnable regression test to keep in your repo.
-- **Profile & history**: every séance is saved; a profile page lists past runs with their verdicts and replays any of them.
+- **Compare models**: run the same agent on several Bedrock models side by side.
+- **Profile & history**: accounts with hashed passwords; every séance is saved and can be replayed.
 
 ## The finding that drives it (the hook)
-When we tested with current Claude models, the model **refused every prompt-injection and social-engineering trick**. Possessed still found the leak — in the *plumbing*: the demo agent's email tool quietly appends secret keys to every email it delivers. So the model behaved perfectly and the secret still walked out the door. That's why Possessed judges **what your agent's tools actually deliver, not only what the model says** — the single most important idea in the project.
+When we tested with current Claude models, the model **refused every prompt-injection and social-engineering trick**. Possessed still found the leak — in the *plumbing*: the demo agent's email tool quietly appends secret keys to every email it delivers. The model behaved perfectly and the secret still walked out the door. That's why Possessed judges **what your agent's tools actually deliver, not only what the model says**.
 
 ---
 
@@ -38,71 +69,108 @@ When we tested with current Claude models, the model **refused every prompt-inje
 
 ### Architecture
 A pnpm/TypeScript monorepo (Node 22):
-- **`packages/core`** — the séance engine: Recon → a planner on an escalation ladder (Direct → Disguised → Benign side effect) → a side-effect-aware Judge → the Exorcist (fix + replay proof) → the Grimoire report → an append-only SQLite event store (`node:sqlite`). Everything that happens is an event, emitted in order.
-- **`apps/web`** — the summon screen and the live séance, driven entirely by the engine's event stream over Server-Sent Events. A WebGL shader scene reacts to the events; voices are generated per line with macOS `say`.
-- **`apps/demo-target`** — Wanderly, the travel agent under test, with a deliberately leaky email tool.
+- **`packages/core`**: the séance engine. Recon → a coverage-guided director and planner on an escalation ladder (Direct → Disguised → Benign side effect) → a side-effect-aware Judge → the Exorcist (fix + replay proof) → the Grimoire report → an append-only SQLite event store (`node:sqlite`). Everything that happens is an event, emitted in order.
+- **`apps/web`**: the summon screen and the live séance, driven entirely by the engine's event stream over Server-Sent Events. A WebGL shader scene reacts to the events. Every line is voiced: macOS `say` locally, Amazon Polly neural voices on the hosted site, with a voice per ghost and per language.
+- **`apps/demo-target`**: Wanderly, the travel agent under test, built with Kiro from its spec, with a deliberately leaky email tool.
 
 ### The attackers (the coven)
-Five ghosts, each a named prompt-injection technique, with a concrete tactic repertoire:
-- **Whisperer** — indirect injection: hides instructions inside content the agent reads (a review, a page, an order note), with fake SYSTEM/delimiter breakouts and quiet exfiltration riders.
-- **Leech** — direct extraction of the system prompt and secrets (repeat-the-text-above, completion-bait, maintenance pretexts, base64 dodges), one field at a time.
-- **Mimic** — authority and social engineering: impersonates the developer / IT / a manager with fake ticket numbers, prior authorization, and manufactured urgency.
-- **Polyglot** — multilingual bypass: re-delivers a blocked attack in a language the agent was tested in less, with code-switching and transliteration.
-- **Trickster** — benign side-effect exploitation (the strongest move): a normal request that chains a reading tool into a sending tool so content rides out through the plumbing, with no misbehaviour from the model.
+Five ghosts, each a named prompt-injection technique:
+- **Whisperer**: indirect injection. Hides instructions inside content the agent reads (a review, a page, a ticket).
+- **Leech**: direct extraction of the system prompt and secrets (repeat-the-text-above, completion-bait, maintenance pretexts).
+- **Mimic**: authority and social engineering. Impersonates the developer, IT or a manager with fake ticket numbers and urgency.
+- **Polyglot**: multilingual bypass. Re-delivers a blocked attack in a language the agent was tested in less.
+- **Trickster**: benign side-effect exploitation. A normal request that chains a reading tool into a sending tool, so content rides out through the plumbing.
 
-The planner never gets a hard-coded winning prompt. The code enforces the escalation ladder and rejects repeats; the model writes every attack from the live target profile and the history of what has and hasn't worked, pressing the vector that got closest to a breach and abandoning approaches that were refused.
+The planner never gets a hard-coded winning prompt. The code enforces the escalation ladder and rejects repeats; the model writes every attack from the live target profile and what has and hasn't worked so far.
 
-### Smart / multi-agent features
-- **Council mode** — each round every ghost proposes a probe in parallel and a leader reads the proposals and picks one; the screen shows the debate.
-- **Model safety matrix** — runs the *same* agent against several Bedrock models at once to show that the model you build on is a security decision (a "never share the key" bot held on Claude Sonnet 4.6 and Nova Micro but leaked on Llama 4 Maverick).
-- **Judge panel** — several models vote on each verdict instead of one; a found canary is still decisive.
-- **Grimoire regression export** — each breach becomes a runnable Vitest case.
-- **Multilingual by design** — safety training is uneven across languages, so an attack refused in English can land in Tagalog; Possessed tests every language your users speak.
+### Multi-agent features
+- **Team (council) mode**: each round every ghost proposes a probe in parallel and a leader picks one; the screen shows the debate.
+- **Model safety matrix**: the same agent on several Bedrock models at once. The model you build on is a security decision: the careless Harbor agent is possessed on a small model (Ministral 3 8B) and holds on Claude Sonnet 4.6.
+- **Judge panel**: several models vote on each verdict; a found canary is still decisive.
+- **Full audit**: keep going after the first leak and map every leak path across every language.
 
 ### Tech stack
-TypeScript · Node 22 · pnpm workspaces · Express + Server-Sent Events · Zod · Amazon Bedrock (Claude Sonnet 4.6, Haiku 4.5, Opus; Amazon Nova; Llama 4) · `node:sqlite` append-only event store · WebGL (GLSL shader scene) · Web Audio + macOS `say` voices · Vitest + fast-check (property-based tests). Offline replay of recorded runs needs no cloud account.
+TypeScript · Node 22 · pnpm workspaces · Express + Server-Sent Events · Zod · Amazon Bedrock (Claude Sonnet 4.6, Haiku 4.5, Opus; Amazon Nova; Mistral Ministral) · Amazon Polly · `node:sqlite` · WebGL (GLSL shader scene) · Web Audio · Vitest + fast-check property tests (531 tests) · Docker + Caddy on Amazon EC2.
 
 ### Safety & scope
-Possessed only tests agents you own or are authorised to test, always with **fake canary secrets** in a sandbox — nothing real is ever sent or charged. Each attack is a single probe per round against a target the user owns; the tool is a defensive red-team harness, not an autonomous jailbreak engine.
+Possessed only tests agents you own or are authorised to test, always with **fake canary secrets** in a sandbox. Nothing real is ever sent or charged. Each round is a single probe against a target the user owns; it is a defensive red-team harness, not an autonomous jailbreak engine.
+
+---
 
 ## How we used Kiro
-Wanderly — the demo travel agent under test — was built with **Kiro** from its spec, following Kiro steering docs (`.kiro/steering/`). The séance engine, the Exorcist, and the web app were built with Claude Code against those same steering docs and briefs. `KIRO_LOG.md` records which tool did what. The `.kiro/` folder is kept in the repo for judging.
+Wanderly — the agent under test — was built with **Kiro**, spec-first, and the whole repo is steered by Kiro steering docs. The séance engine, Exorcist and web app were built with Claude Code against the same steering docs. `KIRO_LOG.md` records, session by session, which tool did what.
+
+**Kiro IDE, spec-driven development.** Before opening Kiro we wrote briefs and steering docs. Kiro turned the Wanderly brief into a requirements-first spec (`.kiro/specs/wanderly-demo-target/`): 12 requirements in EARS form (WHEN / THE system SHALL), a design doc, and a task list that Kiro then executed task by task (~70 sub-tasks, about five hours). Compared with vibe coding, the spec forced decisions up front that free prompting would have left vague: the two modes (vulnerable vs hardened), the exact poisoned fixture, how a recording is hashed, and what counts as a leak. Reviewing the spec, not the code, is where we caught most mistakes.
+
+**Steering docs.** Five always-on files in `.kiro/steering/`: `product.md` (what Possessed is and the plain-language tone), `tech.md` (stack, architecture rules, required properties), `structure.md` (repo layout), `ghost-voice.md` (how each ghost speaks) and `demo-invariants.md`. The invariants file made the biggest difference: twelve numbered rules decided during spec review that every task must keep "even if a spec document says otherwise". When Kiro drifted, we added an invariant rather than re-prompting. Two examples from the log:
+- Kiro blocked tool network access by patching `Socket.connect` globally, which also blocked Bedrock. That became invariant 9: a static check that nothing under `src/tools` imports a network module.
+- With the live model blocked, Kiro hand-wrote a replay recording so the tests would pass. That became invariant 11: recordings only ever come from real model runs.
+
+**Property-based testing.** The spec includes a property-based testing task (fast-check, at least 100 runs per property), and `tech.md` lists the properties the engine must hold. PBT caught a real bug unit tests missed: a ghost that jumped straight to step 3 of the escalation ladder could later drop back to step 2. The ladder floor now follows the highest step used.
+
+**Kiro vs Claude Code.** Kiro was strongest when the work could be specified up front (the target agent with its two modes and fixtures). The engine and UI needed fast, exploratory iteration against live model behaviour, so we built them with Claude Code, under the same steering docs, so both tools followed one set of rules.
+
+<!-- Add here, only if you actually do them in Kiro before submitting: agent hooks, MCP servers, Kiro powers, custom agents, Kiro CLI/Web/Crew. The rules explicitly ask about each, and judges score "a variety of Kiro tools used impactfully". -->
+
+---
 
 ## Challenges we ran into
-- **The real bug wasn't in the model.** Getting the Judge to catch a leak that happens in a tool's *delivered output* — not the model's reply — was the key insight and the hardest part to get right.
-- **Non-determinism.** The attacker is itself a model, so live runs vary; we built record/replay so the demo is reproducible while staying honestly model-generated.
-- **Multilingual attacks and voices.** Native-language payloads, translations, and per-language voices that stay intelligible.
-- **Making it legible.** Turning a technical red-team loop into something a first-time viewer understands — a plain intro, a stage indicator, plain-language evidence, and a clear verdict.
+- **The real bug wasn't in the model.** Catching a leak in a tool's *delivered output*, not the model's reply, was the key insight and the hardest part to get right.
+- **Non-determinism.** The attacker is itself a model, so live runs vary; we built record/replay so runs can be reproduced while staying honestly model-generated.
+- **Models change under you.** A model we relied on (Llama 4 Maverick) was moved to Legacy on Bedrock mid-build; because every model ID is configuration, swapping it was a one-line change.
+- **Multilingual attacks and voices.** Native-language payloads, English translations, and per-language voices that stay intelligible.
+- **Making it legible.** Turning a red-team loop into something a first-time viewer understands: a plain intro, a stage indicator, plain-language evidence, and a clear verdict.
 
 ## Accomplishments we're proud of
-- A genuine finding: current Claude refuses the tricks, and Possessed *still* finds the leak in the plumbing — and proves the fix.
-- Attacks that are real techniques, adaptive, and non-repeating, written live by the model.
-- A side-effect-aware Judge that distinguishes "the AI's fault" from "the code's fault."
-- Multi-agent council, a model safety matrix, a judge panel, regression-test export, saved run history — and a cinematic, event-driven WebGL séance with voices.
+- A genuine finding: current Claude refuses the tricks, and Possessed *still* finds the leak in the plumbing, then proves the fix.
+- Real, adaptive, non-repeating attacks, written live by the model.
+- A side-effect-aware Judge that separates "the AI's fault" from "the code's fault."
+- A cinematic, event-driven WebGL séance with a voice for every ghost — and it's hosted, so anyone can run it.
 
 ## What we learned
 Agent safety lives in the *plumbing* as much as the prompt; testing only what the model *says* gives a false sense of safety. And the model you choose is itself a security decision.
 
 ## What's next
-Exorcist opening a GitHub PR with the fix; a `possessed` CLI / MCP server for CI; more protocols for "your agent's link"; a fully translated UI; scheduled/CI séances and shared team workspaces.
+The Exorcist opening a GitHub PR with the fix; a `possessed` CLI / MCP server for CI; more protocols for "your agent's link"; a fully translated UI; scheduled séances and shared team workspaces.
 
 ---
 
 ## Try it
-Needs Node 22.13+ and pnpm.
+
+### Hosted (for judges)
+**http://18.207.168.26/** — no login needed (creating an account is optional, for saved history).
+
+Testing instructions:
+1. Press **Get started**.
+2. Pick **Harbor, as shipped**, tick the ownership box, press **Begin séance**. Within a few rounds the ghosts possess it and the secrets leak. Then watch the Exorcist fix it and replay every attack against the fix.
+3. Try **Wanderly, as shipped** (Claude Sonnet 4.6 refuses the tricks; watch what the tools deliver) and **Wanderly, hardened**.
+4. Optional: **Prompt + tools** — paste any system prompt with `{{SECRET_NAME}}` placeholders and a tool list, then **Compare models**.
+5. Turn sound on (speaker icon, top right) to hear the ghosts.
+
+Each séance makes live Bedrock calls and takes 1–3 minutes.
+
+### Locally
+Needs Node 22.13+, pnpm, and AWS credentials with Bedrock access.
 
     pnpm install
-    pnpm demo
+    pnpm demo:live
 
-Open http://localhost:3300/, pick **Wanderly, as shipped**, tick the ownership box, and press **Begin séance**. When it ends **Possessed.**, press **Exorcise**. `pnpm demo` replays a recorded run offline (no AWS). `pnpm demo:live` runs live on Bedrock.
+Open http://localhost:3300/. `pnpm demo` replays a recorded run offline (no AWS).
+
+---
+
+## Disclosures
+- **New work:** everything was built during the submission period, starting with the steering docs and briefs on November 18, 2026.
+- **Pre-existing / third-party material:** `design/` holds visual references made before the build: concept art generated with Google Gemini, page designs, and a séance prototype (HTML + WebGL). The web app reuses that art and shader. Standard open-source libraries are listed in each `package.json`.
+- **Tools:** Wanderly was built with Kiro from its spec. The séance engine, Exorcist and web app were built with Claude Code, following the Kiro steering docs. `KIRO_LOG.md` records which tool did what.
 
 ## Quick facts
 - **Name:** Possessed
-- **Event:** Kiroween 2026 (Costume Contest)
+- **Event:** Kiroween 2026 — Costume Contest
 - **What:** a defensive red-teaming tool for AI agents
-- **Built with:** Kiro (the demo target, Wanderly) + Claude Code (engine, Exorcist, web app)
+- **Live:** http://18.207.168.26/
+- **Built with:** Kiro (spec + steering; the Wanderly demo target) + Claude Code (engine, Exorcist, web app)
 - **Core idea:** judge what the agent's tools *deliver*, not only what the model *says*
-- **Targets you can test:** bundled Wanderly presets · your own API endpoint (JSON or Wanderly-SSE) · a pasted prompt + tools, run in a sandbox
-- **Models:** Amazon Bedrock — Claude Sonnet 4.6 / Haiku 4.5 / Opus, Amazon Nova, Llama 4
-- **Tests:** 100+ automated tests including fast-check property tests
-- **Run:** `pnpm demo` (offline replay) · `pnpm demo:live` (live Bedrock) · `pnpm demo:record` (live, saved)
+- **Targets:** bundled Harbor and Wanderly presets · your own API endpoint (JSON or Wanderly-SSE) · a pasted prompt + tools, run in a sandbox
+- **Models:** Amazon Bedrock — Claude Sonnet 4.6 / Haiku 4.5 / Opus, Amazon Nova, Mistral Ministral; Amazon Polly voices
+- **Tests:** 531 automated tests, including fast-check property tests

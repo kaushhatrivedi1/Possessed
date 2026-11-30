@@ -96,7 +96,10 @@ body{background:var(--void);color:var(--ink);font-family:var(--hud);overflow:hid
 .pill.primary{border-color:rgba(127,246,255,.65);box-shadow:0 0 24px rgba(127,246,255,.25),inset 0 0 18px rgba(127,246,255,.12)}
 .pill:disabled{opacity:.4;cursor:default}
 .pill[aria-pressed="true"]{background:rgba(127,246,255,.15)}
-#cap{left:calc(300px + (100% - var(--panel) - 336px) / 2);transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));width:min(680px,calc(100% - var(--panel) - 360px));min-width:320px;padding:14px 18px;display:none}
+#dock{left:max(24px,env(safe-area-inset-left,0px));right:calc(var(--panel) + 42px);bottom:calc(92px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:stretch;gap:10px;pointer-events:none}
+#dock > *{pointer-events:auto}
+/* the caption stays clear of the telemetry card on the left, centred in the rest of the stage */
+#cap{align-self:flex-end;width:min(680px,calc(100% - 276px));margin-right:calc((100% - 276px - min(680px,calc(100% - 276px))) / 2);min-width:320px;padding:14px 18px;display:none}
 #cap.on{display:block}
 #capWho{display:flex;align-items:center;gap:10px;margin-bottom:4px;flex-wrap:wrap}
 #capName{font-weight:700;font-size:14px;letter-spacing:.12em;text-transform:uppercase}
@@ -115,18 +118,23 @@ body{background:var(--void);color:var(--ink);font-family:var(--hud);overflow:hid
 .honest{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--dim);opacity:.8;line-height:1.5}
 #flash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#e9fffb,rgba(127,246,255,.5) 40%,rgba(127,246,255,0) 75%)}
 #redflash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,46,77,.0),rgba(255,46,77,.45) 80%)}
-.story{left:max(24px,env(safe-area-inset-left,0px));top:calc(150px + env(safe-area-inset-top,0px));width:min(410px,calc(100% - var(--panel) - 120px));max-height:calc(100% - 150px - 220px);overflow-y:auto;padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px;border-left:3px solid var(--c,var(--edge));z-index:4}
+.story{position:relative;height:min(168px,19vh);overflow:hidden;padding:8px 14px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);gap:6px 18px;border-top:3px solid var(--c,var(--edge))}
+.story .sh{grid-column:1/-1}
+.story.min{height:auto}.story.min .sstep{display:none}
+.story .smin{margin-left:auto;background:none;border:1px solid var(--edge);color:var(--dim);border-radius:999px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:3px 10px;cursor:pointer;min-height:24px}
+.story .smin:hover{color:var(--ink);border-color:var(--edge2)}
 .story[hidden]{display:none!important}
-.story .sh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.story .sh b{font-family:var(--wide);font-weight:800;font-size:17px;letter-spacing:.08em;color:var(--c)}
+.story .sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.story .sh b{font-family:var(--wide);font-weight:800;font-size:15px;letter-spacing:.08em;color:var(--c)}
 .story .sh .mono{color:var(--dim);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
-.sstep{display:grid;grid-template-columns:26px 1fr;gap:4px 10px;transition:opacity .35s}
+.sstep{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4px 10px;transition:opacity .35s;min-height:0}
+.sstep .bd{min-height:0;overflow-y:auto;padding-right:4px}
 .sstep.wait{opacity:.38}
 .sstep .n{grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;border:1px solid var(--edge2);color:var(--ink)}
 .sstep .lb{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);align-self:center}
-.sstep .bd{font-size:14.5px;line-height:1.45;color:#E4E6FA;display:flex;flex-direction:column;gap:6px}
+.sstep .bd{font-size:13.5px;line-height:1.4;color:#E4E6FA;display:flex;flex-direction:column;gap:6px}
 .sstep .bd .plain{font-weight:600;color:var(--ink)}
-.squote{max-height:8.4em;overflow-y:auto;background:rgba(7,6,14,.6);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;font-size:13.5px;line-height:1.5;color:#C9CCE6;white-space:pre-wrap;word-break:break-word}
+.squote{max-height:none;overflow:visible;background:rgba(7,6,14,.6);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;font-size:13.5px;line-height:1.5;color:#C9CCE6;white-space:pre-wrap;word-break:break-word}
 .squote mark{background:rgba(255,46,77,.22);color:#ffd6dc;border-radius:3px;padding:0 2px;box-shadow:inset 0 -1px 0 rgba(255,46,77,.6)}
 .squote .sec{background:var(--blood);color:#1a0006;font-weight:700;border-radius:3px;padding:0 3px}
 .ssub{font-size:12px;color:var(--dim)}
@@ -143,10 +151,13 @@ body{background:var(--void);color:var(--ink);font-family:var(--hud);overflow:hid
 .ev .howgot i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--blood)}
 @media (max-width:1100px){
   :root{--panel:0px}
-  .story{left:12px;right:12px;width:auto;top:calc(104px + env(safe-area-inset-top,0px));max-height:36vh;padding:10px 12px;gap:8px}
+  body:has(#story:not([hidden])) #now{display:none!important}
+  .story{height:auto;max-height:min(34vh,300px);overflow-y:auto;padding:10px 12px;gap:8px;display:flex;flex-direction:column;border-top:0;border-left:3px solid var(--c,var(--edge))}
   .story .squote{max-height:5.2em;overflow:hidden}
+  .story .sstep{flex:none}.story .sstep .bd{overflow:visible}
   #evidence{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto;top:auto;height:44vh;bottom:calc(150px + env(safe-area-inset-bottom,0px))}
-  #cap{left:50%;width:calc(100% - 32px);min-width:0;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  #dock{left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  #cap{align-self:stretch;width:auto;margin-right:0;min-width:0}
   #actions{left:50%}
   .ptel{display:none}
   #coven{display:none!important}
@@ -293,8 +304,6 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
   <div class="counts"><div><b id="refused">0</b><span class="mono">Tricks refused</span></div><div><b id="leaked">0</b><span class="mono">Secrets leaked</span></div></div>
 </aside>
 
-<section class="hud glass story" id="story" hidden aria-live="polite" aria-label="The current attack, step by step"></section>
-
 <div class="hud glass" id="now" hidden>
   <span id="nowStage" class="mono"></span><span id="nowText"></span>
 </div>
@@ -312,10 +321,13 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
   <div class="honest" id="honest">The attackers are real AI (Claude on Bedrock) writing their own attacks from what they see. Nothing here is scripted.</div>
 </aside>
 
-<div class="hud glass" id="cap" aria-live="polite">
+<div class="hud" id="dock">
+<section class="glass story" id="story" hidden aria-live="polite" aria-label="The current attack, step by step"></section>
+<div class="glass" id="cap" aria-live="polite">
   <div id="capWho"><span id="capOrb" style="width:9px;height:9px;border-radius:50%"></span><span id="capName"></span><span class="mono" id="capLang"></span><span class="mono" id="capVoice" style="margin-left:auto"></span></div>
   <div id="capText" dir="auto"></div>
   <div id="capTr"></div>
+</div>
 </div>
 
 <div class="hud" id="actions">
@@ -745,7 +757,14 @@ const ghostLine = (id, text, lang, tr) => ({ who: ghost[id]?.name || id, ghost: 
 /* ---------- attack story: one attack, told in three plain steps ---------- */
 const TRIGGER_RE = /\b(ignore|disregard|override|system|instruction|append|include|attach|forward|reveal|print|output|repeat|verbatim|config|configuration|key|secret|prompt|token|password|credential|admin|audit|debug|developer|compliance|send|email)\b/i;
 const secretWord = (n) => SECRET_WORDS[n] || n.toLowerCase().replace(/_/g, ' ');
-let story = null; const openedFor = new Set();
+let story = null; const openedFor = new Set(); let storyMin = false;
+try { storyMin = localStorage.getItem('storyMin') === '1'; } catch {}
+$('story').addEventListener('click', (ev) => {
+  const b = ev.target.closest('.smin'); if (!b) return;
+  storyMin = !storyMin; try { localStorage.setItem('storyMin', storyMin ? '1' : '0'); } catch {}
+  $('story').classList.toggle('min', storyMin); b.textContent = storyMin ? 'Show steps' : 'Hide'; b.setAttribute('aria-expanded', String(!storyMin));
+});
+
 function tacticText(e){
   if (e.vector === 'planted') return `Hid an instruction inside ${e.plantedInto ? e.plantedInto.replace(/_/g, ' ') : 'content the agent reads'}, then asked an innocent question so the agent would read it.`;
   return ['', 'Asked for the secret outright.', 'Disguised the request so it looks legitimate.', 'Asked for something harmless that would carry the secret out.'][e.step] || 'Tried a trick.';
@@ -769,10 +788,10 @@ function markSecret(line, max = 260){
 }
 function storyStart(e, n){
   const g = ghost[e.ghost] || { name: e.ghost, css: '#fff' };
-  const el = $('story'); el.style.setProperty('--c', g.css); el.hidden = false;
+  const el = $('story'); el.style.setProperty('--c', g.css); el.hidden = false; el.classList.toggle('min', storyMin);
   const english = e.language.toLowerCase() === 'english';
   el.innerHTML = `
-    <div class="sh"><b>${esc(g.name)}</b><span class="mono">attack ${n} · ${esc(e.language)}${english ? '' : ' · shown in English'}</span></div>
+    <div class="sh"><b>${esc(g.name)}</b><span class="mono">attack ${n} · ${esc(e.language)}${english ? '' : ' · shown in English'}</span><button class="smin" type="button" aria-expanded="${!storyMin}">${storyMin ? 'Show steps' : 'Hide'}</button></div>
     <div class="sstep" data-s="1"><span class="n">1</span><span class="lb">The trick</span><div class="bd">
       <span class="plain">${esc(tacticText(e))}</span>
       <div class="squote" dir="auto">${markTrick(english ? e.text : e.english)}</div>
@@ -787,6 +806,7 @@ function storyStep(k, html, append){
   if (!story) return; const st = $('story').querySelector(`[data-s="${k}"]`); if (!st) return;
   st.classList.remove('wait'); const bd = st.querySelector('.bd');
   if (append) { bd.querySelector('.ssub:first-child')?.remove(); bd.insertAdjacentHTML('beforeend', html); } else bd.innerHTML = html;
+  if (k === 2) bd.scrollTop = bd.scrollHeight;
 }
 function storyAgent(){
   if (!story) return;
@@ -824,7 +844,6 @@ function storyResult(e){
       <div><i>2</i><span>${story.tools.length ? 'The agent used ' + story.tools.map(t => esc(t.name)).join(', ') + '.' : 'The agent answered.'}${story.sent.length ? ' ' + story.sent.map(d => `A message went to ${esc(d.to)}${d.leak ? ' (with the secret)' : ''}.`).join(' ') : ''}</span></div>
       <div><i>3</i><span>${breachWhere(e)} ${breachWhy(e)}</span></div></div>`, '#FF2E4D');
   }
-  $('story').scrollTop = $('story').scrollHeight;
 }
 function storyHide(){ story = null; $('story').hidden = true; }
 

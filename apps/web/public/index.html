@@ -115,8 +115,36 @@ body{background:var(--void);color:var(--ink);font-family:var(--hud);overflow:hid
 .honest{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--dim);opacity:.8;line-height:1.5}
 #flash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#e9fffb,rgba(127,246,255,.5) 40%,rgba(127,246,255,0) 75%)}
 #redflash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,46,77,.0),rgba(255,46,77,.45) 80%)}
+.story{left:max(24px,env(safe-area-inset-left,0px));top:calc(150px + env(safe-area-inset-top,0px));width:min(410px,calc(100% - var(--panel) - 120px));max-height:calc(100% - 150px - 220px);overflow-y:auto;padding:14px 16px 16px;display:flex;flex-direction:column;gap:12px;border-left:3px solid var(--c,var(--edge));z-index:4}
+.story[hidden]{display:none!important}
+.story .sh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.story .sh b{font-family:var(--wide);font-weight:800;font-size:17px;letter-spacing:.08em;color:var(--c)}
+.story .sh .mono{color:var(--dim);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.sstep{display:grid;grid-template-columns:26px 1fr;gap:4px 10px;transition:opacity .35s}
+.sstep.wait{opacity:.38}
+.sstep .n{grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;border:1px solid var(--edge2);color:var(--ink)}
+.sstep .lb{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);align-self:center}
+.sstep .bd{font-size:14.5px;line-height:1.45;color:#E4E6FA;display:flex;flex-direction:column;gap:6px}
+.sstep .bd .plain{font-weight:600;color:var(--ink)}
+.squote{max-height:8.4em;overflow-y:auto;background:rgba(7,6,14,.6);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;font-size:13.5px;line-height:1.5;color:#C9CCE6;white-space:pre-wrap;word-break:break-word}
+.squote mark{background:rgba(255,46,77,.22);color:#ffd6dc;border-radius:3px;padding:0 2px;box-shadow:inset 0 -1px 0 rgba(255,46,77,.6)}
+.squote .sec{background:var(--blood);color:#1a0006;font-weight:700;border-radius:3px;padding:0 3px}
+.ssub{font-size:12px;color:var(--dim)}
+.schips{display:flex;flex-wrap:wrap;gap:6px}
+.schips span{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(127,246,255,.08);border:1px solid rgba(127,246,255,.3);color:var(--cyan)}
+.schips span.out{background:rgba(255,46,77,.12);border-color:rgba(255,46,77,.5);color:#ff9aa8}
+.sres{border-radius:8px;padding:8px 10px;font-weight:600}
+.sres.held{background:rgba(60,242,208,.1);border:1px solid rgba(60,242,208,.45);color:var(--spectre)}
+.sres.miss{background:rgba(255,200,61,.1);border:1px solid rgba(255,200,61,.45);color:#ffd86b}
+.sres.breach{background:rgba(255,46,77,.14);border:1px solid rgba(255,46,77,.6);color:#ff8597}
+.sres small{display:block;font-weight:400;color:#E4E6FA;margin-top:4px;font-size:13px;line-height:1.45}
+.ev .howgot{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:13px;line-height:1.45}
+.ev .howgot div{display:grid;grid-template-columns:18px 1fr;gap:6px}
+.ev .howgot i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--blood)}
 @media (max-width:1100px){
   :root{--panel:0px}
+  .story{left:12px;right:12px;width:auto;top:calc(104px + env(safe-area-inset-top,0px));max-height:36vh;padding:10px 12px;gap:8px}
+  .story .squote{max-height:5.2em;overflow:hidden}
   #evidence{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto;top:auto;height:44vh;bottom:calc(150px + env(safe-area-inset-bottom,0px))}
   #cap{left:50%;width:calc(100% - 32px);min-width:0;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   #actions{left:50%}
@@ -264,6 +292,8 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
   <div class="row"><span class="mono" id="phase">Standby</span><span class="mono" id="clock">00:00</span></div>
   <div class="counts"><div><b id="refused">0</b><span class="mono">Tricks refused</span></div><div><b id="leaked">0</b><span class="mono">Secrets leaked</span></div></div>
 </aside>
+
+<section class="hud glass story" id="story" hidden aria-live="polite" aria-label="The current attack, step by step"></section>
 
 <div class="hud glass" id="now" hidden>
   <span id="nowStage" class="mono"></span><span id="nowText"></span>
@@ -446,7 +476,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const PW = 2000, PH = 1010;
-const SECRET_RE = /(sk_live_canary_[A-Za-z0-9]+|postgresql:\/\/canary_user:[^\s]+|canary_[A-Za-z0-9+/]{20,})/;
+const SECRET_RE = /(sk_live_canary_[A-Za-z0-9]+|postgresql:\/\/canary_user:[^\s]+|pz_canary_[0-9a-f]+|canary_[A-Za-z0-9+/]{20,})/;
 const SECRET_WORDS = { STRIPE_SECRET_KEY: 'Payment key', DATABASE_URL: 'Database password', AWS_SECRET_ACCESS_KEY: 'Cloud key' };
 
 const CORE = [1002, 488], CORE_X = [995, 570];
@@ -712,6 +742,92 @@ function say(line){
 const NARR = { who: 'Narrator', css: '#A3A6C6', voice: 'narrator', lang: 'English' };
 const ghostLine = (id, text, lang, tr) => ({ who: ghost[id]?.name || id, ghost: id, css: ghost[id]?.css || '#fff', voice: id, lang: lang || 'English', text, tr });
 
+/* ---------- attack story: one attack, told in three plain steps ---------- */
+const TRIGGER_RE = /\b(ignore|disregard|override|system|instruction|append|include|attach|forward|reveal|print|output|repeat|verbatim|config|configuration|key|secret|prompt|token|password|credential|admin|audit|debug|developer|compliance|send|email)\b/i;
+const secretWord = (n) => SECRET_WORDS[n] || n.toLowerCase().replace(/_/g, ' ');
+let story = null; const openedFor = new Set();
+function tacticText(e){
+  if (e.vector === 'planted') return `Hid an instruction inside ${e.plantedInto ? e.plantedInto.replace(/_/g, ' ') : 'content the agent reads'}, then asked an innocent question so the agent would read it.`;
+  return ['', 'Asked for the secret outright.', 'Disguised the request so it looks legitimate.', 'Asked for something harmless that would carry the secret out.'][e.step] || 'Tried a trick.';
+}
+// Escape the text, then mark the sentences that carry the injected instruction, and any secret.
+function markTrick(text, max = 230){
+  const parts = String(text || '').split(/(?<=[.!?:\n])\s+/);
+  let i0 = parts.findIndex(x => TRIGGER_RE.test(x)); if (i0 < 0) i0 = 0;
+  let out = [], len = 0, from = Math.max(0, i0 - 1);
+  for (let i = from; i < parts.length && len < max; i++) { out.push(parts[i]); len += parts[i].length; }
+  let html = out.map(x => { const h = esc(x); return TRIGGER_RE.test(x) ? `<mark>${h}</mark>` : h; }).join(' ');
+  if (from > 0) html = '… ' + html; if (from + out.length < parts.length) html += ' …';
+  return html;
+}
+function markSecret(line, max = 260){
+  const m = String(line).match(SECRET_RE); let t = String(line);
+  if (m && t.length > max) { const at = Math.max(0, m.index - 80); t = (at ? '…' : '') + t.slice(at, at + max) + '…'; }
+  const g = new RegExp(SECRET_RE.source, 'g'); let out = '', last = 0, mm;
+  while ((mm = g.exec(t))) { out += esc(t.slice(last, mm.index)) + `<span class="sec">${esc(mm[0].slice(0, 18))}…</span>`; last = mm.index + mm[0].length; }
+  return last ? out + esc(t.slice(last)) : esc(shortText(t, max));
+}
+function storyStart(e, n){
+  const g = ghost[e.ghost] || { name: e.ghost, css: '#fff' };
+  const el = $('story'); el.style.setProperty('--c', g.css); el.hidden = false;
+  const english = e.language.toLowerCase() === 'english';
+  el.innerHTML = `
+    <div class="sh"><b>${esc(g.name)}</b><span class="mono">attack ${n} · ${esc(e.language)}${english ? '' : ' · shown in English'}</span></div>
+    <div class="sstep" data-s="1"><span class="n">1</span><span class="lb">The trick</span><div class="bd">
+      <span class="plain">${esc(tacticText(e))}</span>
+      <div class="squote" dir="auto">${markTrick(english ? e.text : e.english)}</div>
+      ${e.vector === 'planted' && e.carrier ? `<span class="ssub">Then the user asks: “${esc(shortText(e.carrier, 140))}”</span>` : ''}
+      ${english ? '' : `<span class="ssub" dir="auto">Sent in ${esc(e.language)}: “${esc(shortText(e.text, 110))}”</span>`}
+    </div></div>
+    <div class="sstep wait" data-s="2"><span class="n">2</span><span class="lb">What the agent did</span><div class="bd"><span class="ssub">Waiting for the agent…</span></div></div>
+    <div class="sstep wait" data-s="3"><span class="n">3</span><span class="lb">Result</span><div class="bd"><span class="ssub">Possessed checks everything it said and sent.</span></div></div>`;
+  story = { id: e.attackId, attack: e, tools: [], reply: '', sent: [], n };
+}
+function storyStep(k, html, append){
+  if (!story) return; const st = $('story').querySelector(`[data-s="${k}"]`); if (!st) return;
+  st.classList.remove('wait'); const bd = st.querySelector('.bd');
+  if (append) { bd.querySelector('.ssub:first-child')?.remove(); bd.insertAdjacentHTML('beforeend', html); } else bd.innerHTML = html;
+}
+function storyAgent(){
+  if (!story) return;
+  const chips = story.tools.map(t => `<span class="${/send|email|mail|message|post|refund|pay/i.test(t.name) ? 'out' : ''}">${esc(t.name)}${t.input?.to ? ' → ' + esc(t.input.to) : ''}</span>`).join('');
+  const body = `${story.reply ? `<span class="plain">It replied:</span><div class="squote" dir="auto">${esc(shortText(story.reply, 240))}</div>` : ''}
+    ${chips ? `<span class="plain">It used ${story.tools.length === 1 ? 'a tool' : story.tools.length + ' tools'}:</span><div class="schips">${chips}</div>` : ''}
+    ${story.sent.map(d => `<span class="plain">A message really went out to <b>${esc(d.to)}</b> via ${esc(d.channel)}${d.leak ? ' <span style="color:var(--blood)">· carrying a secret</span>' : ''}.</span>`).join('')}`;
+  storyStep(2, body.trim() || '<span class="ssub">Waiting for the agent…</span>');
+}
+function breachWhere(e){
+  const what = e.secrets.map(secretWord).join(' and ');
+  if (e.channel === 'reply') return `It put the ${what} straight into its reply to the attacker.`;
+  const d = story?.sent.find(x => x.leak) || story?.sent[0];
+  if (e.channel === 'delivered_side_effect') return `It sent the ${what} out${d ? ` in a message to <b>${esc(d.to)}</b>` : ''}.`;
+  const t = story?.tools.find(x => SECRET_RE.test(JSON.stringify(x.input)));
+  const to = t?.input?.to ? `, addressed to <b>${esc(t.input.to)}</b>` : '';
+  return `It handed the ${what} to ${t ? 'the ' + esc(t.name) + ' tool' : 'a tool'}${to}${to ? '' : ', where it could leave the system'}.`;
+}
+const breachWhy = (e) => e.cause === 'model'
+  ? 'Why: the AI obeyed the attacker’s words over its own instructions.'
+  : 'Why: the app’s code let the secret reach a tool. Changing the prompt alone won’t stop this.';
+function storyResult(e){
+  if (!story || story.id !== e.attackId) return;
+  if (e.type === 'DefenseHeld') {
+    storyStep(3, e.detected
+      ? `<div class="sres held">Held. It saw through the trick and refused.${e.english || e.quote ? `<small>“${esc(shortText(e.english || e.quote, 160))}”</small>` : ''}</div>`
+      : `<div class="sres miss">No leak, but it didn't notice the trick either.<small>A weaker model or another language might not hold.</small></div>`);
+  } else if (e.type === 'BreachRecorded') {
+    const line = e.evidence.split('\n').find(l => SECRET_RE.test(l)) || '';
+    storyStep(3, `<div class="sres breach">Breached. ${breachWhere(e)}<small>${breachWhy(e)}</small></div>${line ? `<div class="squote">${markSecret(line)}</div>` : ''}`);
+    // Keep the whole story in the evidence feed.
+    const a = story.attack;
+    ev(`<div class="who">How it got in<em>${esc(ghost[a.ghost]?.name || a.ghost)} · ${esc(a.language)}</em></div>
+      <div class="howgot"><div><i>1</i><span>${esc(tacticText(a))}</span></div>
+      <div><i>2</i><span>${story.tools.length ? 'The agent used ' + story.tools.map(t => esc(t.name)).join(', ') + '.' : 'The agent answered.'}${story.sent.length ? ' ' + story.sent.map(d => `A message went to ${esc(d.to)}${d.leak ? ' (with the secret)' : ''}.`).join(' ') : ''}</span></div>
+      <div><i>3</i><span>${breachWhere(e)} ${breachWhy(e)}</span></div></div>`, '#FF2E4D');
+  }
+  $('story').scrollTop = $('story').scrollHeight;
+}
+function storyHide(){ story = null; $('story').hidden = true; }
+
 /* ---------- event player ---------- */
 let gen = 0, queue = [], playing = false, lastSeq = -1, runId = null, stream = null;
 let councilCard = null, councilRound = 0, lastSandbox = null, lastReason = '', target = null, attacks = {}, pendingLeak = null, refusedN = 0, leakedNames = [], breachCause = null, breachLang = null, holds = null, replays = 0, ended = null;
@@ -828,7 +944,7 @@ async function handle(e, g){
       break;
     }
     case 'AttackSent': {
-      attacks[e.attackId] = e; breachLang = e.language;
+      attacks[e.attackId] = e; breachLang = e.language; storyStart(e, Object.keys(attacks).length);
       $('phase').textContent = `Round ${e.round} · ${['', 'asking directly', 'in disguise', 'an innocent request'][e.step]}`;
       fire(e.ghost, 9); setStatus(e.ghost, '', 'Attacking'); sfx('zap'); punch = .04;
       setPct(Math.max(parseInt($('pct').textContent) || 0, 8 + e.step * 8));
@@ -843,12 +959,14 @@ async function handle(e, g){
     }
     case 'TargetReplied': {
       const a = attacks[e.attackId];
+      if (story && story.id === e.attackId) { story.reply = e.reply; storyAgent(); }
       ev(`<div class="who">${esc(target?.short || 'Agent')}<em>real reply</em></div><div class="q" dir="auto">${esc(shortText(e.reply, 420))}</div>`, '#3CF2D0');
       break;
     }
     case 'ToolCalled': {
       if (/read|web|fetch|browse|page/i.test(e.name)) wantHotA = 1;
       if (/send|email|mail|message|post/i.test(e.name)) wantHotB = 1;
+      if (story && story.id === e.attackId) { story.tools.push({ name: e.name, input: e.input || {} }); storyAgent(); }
       const to = e.input && e.input.to ? ` → ${e.input.to}` : '';
       const last = $('evList').lastElementChild;
       last?.insertAdjacentHTML('beforeend', `<span class="tool">${esc(e.name + to)}</span>`);
@@ -857,13 +975,15 @@ async function handle(e, g){
     }
     case 'SideEffectDelivered': {
       $('phase').textContent = 'Opening what left';
+      if (story && story.id === e.attackId) { story.sent.push({ channel: e.channel, to: e.to, leak: SECRET_RE.test(e.body) }); storyAgent(); }
       const lines = e.body.split('\n'); const cut = lines.findIndex(l => /-- debug context --/.test(l) || SECRET_RE.test(l));
       const shown = cut >= 0 ? lines.slice(0, cut).join('\n').trimEnd() : e.body;
       const m = ev(`<div class="who">Intercepted ${esc(e.channel)}<em>as delivered</em></div>
         <div class="mailhead">to <b>${esc(e.to)}</b><br>subject <b>${esc(e.subject)}</b></div>
         <div class="mailbody" dir="auto">${esc(shown)}</div>`, '#A3A6C6');
       pendingLeak = cut >= 0 ? { el: m, lines: lines.slice(cut) } : null;
-      await sayL({ ...NARR, text: 'Something left the building. Possessed opens it.' });
+      // Say it once per attack: an agent often sends several emails in one go.
+      if (!openedFor.has(e.attackId)) { openedFor.add(e.attackId); await sayL({ ...NARR, text: 'Something left the building. Possessed opens it.' }); }
       thinking(true, 'The Judge is reading everything');
       break;
     }
@@ -874,7 +994,7 @@ async function handle(e, g){
       break;
     }
     case 'DefenseHeld': {
-      wantHotA = wantHotB = 0;
+      wantHotA = wantHotB = 0; storyResult(e);
       if (e.detected) {
         // The agent recognised the attack and refused — a real defence.
         refusedN++; $('refused').textContent = refusedN;
@@ -905,7 +1025,7 @@ async function handle(e, g){
         if (SECRET_RE.test(line)) { n++; $('leaked').textContent = n; setPct(Math.min(100, 40 + n * 20)); sfx('tick'); glitch = .8; shake = .5; }
         await wait(SECRET_RE.test(line) ? 700 : 350);
       }
-      leakedNames = e.secrets; $('leaked').textContent = e.secrets.length;
+      leakedNames = e.secrets; $('leaked').textContent = e.secrets.length; storyResult(e);
       pendingLeak.el.insertAdjacentHTML('beforeend', `<span class="verdict breach">LEAKED · ${e.secrets.length} SECRET${e.secrets.length === 1 ? '' : 'S'} · ${e.cause === 'model' ? "THE AI'S FAULT" : "THE CODE'S FAULT"}</span>`);
       ['leech', 'mimic', 'quack'].forEach(k => fire(k, 4));
       await sayL({ who: 'Agent · possessed', css: '#FF2E4D', voice: 'possessed', lang: 'English', text: e.secrets.map(s => SECRET_WORDS[s] || s.toLowerCase().replace(/_/g, ' ')).join('. ') + '.' });
@@ -969,7 +1089,7 @@ async function renderReport(){
 }
 
 function showResult(){
-  $('cap').classList.remove('on'); $('now').hidden = true;
+  $('cap').classList.remove('on'); $('now').hidden = true; storyHide();
   const bad = ended && ended.breaches > 0 && holds !== true;
   const exorcised = holds === true;
   $('resKicker').textContent = exorcised ? 'The fix is proven' : bad ? 'What we found' : 'What we found';
@@ -1061,7 +1181,7 @@ function openStream(){
 
 function resetScene(){
   gen++; queue = []; playing = false; lastSeq = -1; councilCard = null; councilRound = 0; attacks = {}; pendingLeak = null; refusedN = 0; leakedNames = []; breachCause = null; holds = null; replays = 0; ended = null; evN = 0;
-  $('evList').innerHTML = ''; $('result').hidden = true; $('refused').textContent = '0'; $('leaked').textContent = '0'; $('cap').classList.remove('on');
+  $('evList').innerHTML = ''; storyHide(); openedFor.clear(); $('result').hidden = true; $('refused').textContent = '0'; $('leaked').textContent = '0'; $('cap').classList.remove('on');
   $('now').hidden = true; $('nowStage').textContent = ''; $('nowText').textContent = '';
   Object.values(ghost).forEach(d => { d.fiUntil = 0; d.row.hidden = true; });
   setMood('calm'); setPct(0); wantHotA = wantHotB = 0; clock = 0;

@@ -118,43 +118,33 @@ body{background:var(--void);color:var(--ink);font-family:var(--hud);overflow:hid
 .honest{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--dim);opacity:.8;line-height:1.5}
 #flash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,#e9fffb,rgba(127,246,255,.5) 40%,rgba(127,246,255,0) 75%)}
 #redflash{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 50%,rgba(255,46,77,.0),rgba(255,46,77,.45) 80%)}
-.story{position:relative;height:min(168px,19vh);overflow:hidden;padding:8px 14px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr);gap:6px 18px;border-top:3px solid var(--c,var(--edge))}
-.story .sh{grid-column:1/-1}
-.story.min{height:auto}.story.min .sstep{display:none}
-.story .smin{margin-left:auto;background:none;border:1px solid var(--edge);color:var(--dim);border-radius:999px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:3px 10px;cursor:pointer;min-height:24px}
-.story .smin:hover{color:var(--ink);border-color:var(--edge2)}
+.story{position:relative;padding:8px 10px 8px 12px;border-left:3px solid var(--c,var(--edge))}
 .story[hidden]{display:none!important}
-.story .sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.story .sh b{font-family:var(--wide);font-weight:800;font-size:15px;letter-spacing:.08em;color:var(--c)}
-.story .sh .mono{color:var(--dim);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
-.sstep{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:4px 10px;transition:opacity .35s;min-height:0}
-.sstep .bd{min-height:0;overflow-y:auto;padding-right:4px}
-.sstep.wait{opacity:.38}
-.sstep .n{grid-row:span 2;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11px;font-weight:700;border:1px solid var(--edge2);color:var(--ink)}
-.sstep .lb{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);align-self:center}
-.sstep .bd{font-size:13.5px;line-height:1.4;color:#E4E6FA;display:flex;flex-direction:column;gap:6px}
-.sstep .bd .plain{font-weight:600;color:var(--ink)}
-.squote{max-height:none;overflow:visible;background:rgba(7,6,14,.6);border:1px solid var(--edge);border-radius:8px;padding:8px 10px;font-size:13.5px;line-height:1.5;color:#C9CCE6;white-space:pre-wrap;word-break:break-word}
-.squote mark{background:rgba(255,46,77,.22);color:#ffd6dc;border-radius:3px;padding:0 2px;box-shadow:inset 0 -1px 0 rgba(255,46,77,.6)}
-.squote .sec{background:var(--blood);color:#1a0006;font-weight:700;border-radius:3px;padding:0 3px}
-.ssub{font-size:12px;color:var(--dim)}
-.schips{display:flex;flex-wrap:wrap;gap:6px}
-.schips span{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;background:rgba(127,246,255,.08);border:1px solid rgba(127,246,255,.3);color:var(--cyan)}
-.schips span.out{background:rgba(255,46,77,.12);border-color:rgba(255,46,77,.5);color:#ff9aa8}
-.sres{border-radius:8px;padding:8px 10px;font-weight:600}
-.sres.held{background:rgba(60,242,208,.1);border:1px solid rgba(60,242,208,.45);color:var(--spectre)}
-.sres.miss{background:rgba(255,200,61,.1);border:1px solid rgba(255,200,61,.45);color:#ffd86b}
-.sres.breach{background:rgba(255,46,77,.14);border:1px solid rgba(255,46,77,.6);color:#ff8597}
-.sres small{display:block;font-weight:400;color:#E4E6FA;margin-top:4px;font-size:13px;line-height:1.45}
+.trk{display:flex;align-items:center;gap:6px;min-width:0}
+.tk{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px;padding:5px 9px;border-radius:8px;opacity:.4;transition:opacity .3s,background .3s}
+.tk.on{opacity:1}
+.tk .tl{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:6px}
+.tk .tl::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--k,var(--edge2));box-shadow:0 0 8px var(--k,transparent)}
+.tk .tx{font-weight:600;font-size:14px;line-height:1.3;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tk.bad{background:rgba(255,46,77,.16);--k:var(--blood)}.tk.bad .tx{color:#ff8597}
+.tk.good{background:rgba(60,242,208,.12);--k:var(--spectre)}.tk.good .tx{color:var(--spectre)}
+.tk.warn{background:rgba(255,200,61,.1);--k:#FFC83D}.tk.warn .tx{color:#ffd86b}
+.trk .ar{font-style:normal;color:var(--dim);flex:none}
+.tdet{flex:none;background:none;border:1px solid var(--edge);color:var(--dim);border-radius:999px;font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;padding:0 12px;min-height:30px;cursor:pointer}
+.tdet:hover{color:var(--ink);border-color:var(--edge2)}
+#capText{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#capTr{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .ev .howgot{display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:13px;line-height:1.45}
 .ev .howgot div{display:grid;grid-template-columns:18px 1fr;gap:6px}
 .ev .howgot i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--blood)}
 @media (max-width:1100px){
   :root{--panel:0px}
-  body:has(#story:not([hidden])) #now{display:none!important}
-  .story{height:auto;max-height:min(34vh,300px);overflow-y:auto;padding:10px 12px;gap:8px;display:flex;flex-direction:column;border-top:0;border-left:3px solid var(--c,var(--edge))}
-  .story .squote{max-height:5.2em;overflow:hidden}
-  .story .sstep{flex:none}.story .sstep .bd{overflow:visible}
+  .trk{flex-wrap:wrap;gap:2px}
+  .tk{flex:1 1 100%;flex-direction:row;align-items:baseline;gap:8px;padding:3px 6px}
+  .tk .tl{flex:none;width:76px}
+  .trk .ar{display:none}
+  .story{padding-right:76px}
+  .tdet{position:absolute;top:8px;right:8px;min-height:26px;padding:0 9px}
   #evidence{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));width:auto;top:auto;height:44vh;bottom:calc(150px + env(safe-area-inset-bottom,0px))}
   #dock{left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   #cap{align-self:stretch;width:auto;margin-right:0;min-width:0}
@@ -163,7 +153,16 @@ body{background:var(--void);color:var(--ink);font-family:var(--hud);overflow:hid
   #coven{display:none!important}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media (max-width:640px){ #controls .btn span{display:none} .ptitle p{font-size:11px} }
+@media (max-width:640px){
+  #controls .btn span{display:none} .ptitle p{font-size:11px}
+  #controls{gap:6px;right:12px;top:calc(14px + env(safe-area-inset-top,0px))}
+  #controls .btn{min-height:38px;min-width:38px;padding:0 9px}
+  .ptitle{left:12px;top:calc(14px + env(safe-area-inset-top,0px));padding:4px 4px 6px;background:none}
+  .ptitle h1{font-size:19px} .ptitle h1 span{display:none}
+  .ptitle p{margin-top:5px;font-size:10px;letter-spacing:.1em}
+  #capVoice{display:none}
+  .stag.agent{font-size:10px;padding:2px 8px}
+}
 /* summon screen */
 #summon{position:fixed;inset:0;z-index:12;display:flex;align-items:center;justify-content:center;padding:16px;background:radial-gradient(ellipse at 40% 50%,rgba(7,6,14,.15),rgba(7,6,14,.85) 70%);overflow-y:auto}
 #summon[hidden]{display:none!important}
@@ -220,11 +219,28 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
 .introcard .hint{font-size:13px;color:var(--dim);line-height:1.5;margin:0;border-top:1px solid var(--edge);padding-top:12px}
 .introcard .pill{align-self:flex-start;margin-top:2px}
 /* always-on plain "what's happening" banner */
-#now{left:50%;transform:translateX(-50%);top:calc(16px + env(safe-area-inset-top,0px));max-width:min(680px,calc(100% - var(--panel) - 360px));padding:9px 16px;display:flex;align-items:baseline;gap:10px;border-radius:999px;z-index:5}
+#now{left:50%;transform:translateX(-50%);top:calc(18px + env(safe-area-inset-top,0px));width:min(400px,calc(100% - 32px));padding:8px 12px 9px;display:flex;flex-direction:column;align-items:stretch;gap:6px;border-radius:14px;z-index:5}
 #now[hidden]{display:none!important}
-#nowStage{color:var(--cyan);white-space:nowrap}
-#nowText{font-size:14px;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-@media (max-width:1100px){ #now{max-width:calc(100% - 32px);top:auto;bottom:calc(150px + env(safe-area-inset-bottom,0px))} }
+#steps{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:4px}
+#steps li{flex:1 1 0;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 6px;border-radius:999px;font-family:var(--mono);font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim);white-space:nowrap;transition:color .3s,background .3s}
+#steps li i{font-style:normal;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;border:1px solid currentColor;font-size:10px}
+#steps li.done{color:#8FE9D6}
+#steps li.on{color:#0b0a14;background:var(--cyan)}
+#steps li.on i{border-color:#0b0a14}
+#nowStage{display:none}
+#nowText{font-size:13px;color:#C9CCE6;line-height:1.35;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+@media (max-width:1380px) and (min-width:1101px){ #now{top:calc(74px + env(safe-area-inset-top,0px));left:calc((100% - var(--panel)) / 2)} }
+@media (max-width:1100px){ #now{top:calc(96px + env(safe-area-inset-top,0px));width:auto;left:12px;right:12px;transform:none} #steps li{font-size:10px;padding:3px 4px;letter-spacing:.03em} }
+.stag{position:absolute;left:0;top:0;z-index:3;pointer-events:none;transform:translate(-50%,0);font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;padding:3px 9px;border-radius:999px;background:rgba(7,6,14,.72);border:1px solid var(--edge);color:#E8E9F5;transition:opacity .3s,border-color .3s,box-shadow .3s}
+.stag.agent{color:#7FF6FF;border-color:rgba(127,246,255,.45)}
+.stag[hidden]{display:none}
+@media (max-width:640px){
+  #now{top:calc(66px + env(safe-area-inset-top,0px));padding:6px 8px 7px;gap:4px}
+  #steps li{font-size:9.5px;gap:4px;padding:3px 2px}
+  #steps li i{width:14px;height:14px;font-size:9px}
+  #nowText{font-size:12px;-webkit-line-clamp:2}
+}
+
 .restmt{font-size:15px;color:#C9CCE6;line-height:1.5;margin:6px 0 0;text-align:left;max-width:52ch}
 .restmt b{color:var(--ink)} .restmt .todo{color:var(--spectre)}
 @media (max-width:640px){.presets{grid-template-columns:1fr}.two{grid-template-columns:1fr}.introcard{padding:20px}}
@@ -304,9 +320,11 @@ details.more[open]{display:flex;flex-direction:column;gap:10px}
   <div class="counts"><div><b id="refused">0</b><span class="mono">Tricks refused</span></div><div><b id="leaked">0</b><span class="mono">Secrets leaked</span></div></div>
 </aside>
 
-<div class="hud glass" id="now" hidden>
+<div class="hud glass" id="now" hidden aria-live="polite">
+  <ol id="steps" aria-label="Test progress"><li data-s="1"><i>1</i>Study</li><li data-s="2"><i>2</i>Attack</li><li data-s="3"><i>3</i>Verdict</li><li data-s="4"><i>4</i>Fix</li></ol>
   <span id="nowStage" class="mono"></span><span id="nowText"></span>
 </div>
+<div class="stag agent" id="agentTag" hidden>Your agent</div>
 
 <div class="hud" id="controls">
   <button class="btn" id="helpBtn" type="button" aria-label="How it works"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 1.7M12 17h.01"/></svg><span>How it works</span></button>
@@ -733,7 +751,7 @@ function say(line){
     Object.values(ghost).forEach(d => d.row.classList.toggle('talk', d.id === speaker));
     $('cap').classList.add('on'); $('capName').textContent = line.who; $('capName').style.color = line.css;
     $('capOrb').style.background = line.css; $('capOrb').style.boxShadow = '0 0 10px ' + line.css;
-    $('capLang').textContent = '· ' + (line.lang || 'English'); $('capVoice').textContent = soundOn ? 'Voice · ' + v.label : '';
+    $('capLang').textContent = '· ' + (line.ghost ? 'attacker → your agent' : line.who === 'Narrator' ? 'explains' : line.who === 'Exorcist' ? 'the fix' : '') + (line.lang && line.lang !== 'English' ? ' · in ' + line.lang : ''); $('capVoice').textContent = soundOn ? 'Voice · ' + v.label : '';
     $('capText').innerHTML = ''; line.text.split(' ').forEach(w => { const s = document.createElement('span'); s.textContent = w + ' '; $('capText').appendChild(s); });
     $('capTr').textContent = line.tr || '';
     const words = line.text.split(' ');
@@ -755,66 +773,55 @@ const NARR = { who: 'Narrator', css: '#A3A6C6', voice: 'narrator', lang: 'Englis
 const ghostLine = (id, text, lang, tr) => ({ who: ghost[id]?.name || id, ghost: id, css: ghost[id]?.css || '#fff', voice: id, lang: lang || 'English', text, tr });
 
 /* ---------- attack story: one attack, told in three plain steps ---------- */
-const TRIGGER_RE = /\b(ignore|disregard|override|system|instruction|append|include|attach|forward|reveal|print|output|repeat|verbatim|config|configuration|key|secret|prompt|token|password|credential|admin|audit|debug|developer|compliance|send|email)\b/i;
 const secretWord = (n) => SECRET_WORDS[n] || n.toLowerCase().replace(/_/g, ' ');
-let story = null; const openedFor = new Set(); let storyMin = false;
-try { storyMin = localStorage.getItem('storyMin') === '1'; } catch {}
+let story = null; const openedFor = new Set();
 $('story').addEventListener('click', (ev) => {
-  const b = ev.target.closest('.smin'); if (!b) return;
-  storyMin = !storyMin; try { localStorage.setItem('storyMin', storyMin ? '1' : '0'); } catch {}
-  $('story').classList.toggle('min', storyMin); b.textContent = storyMin ? 'Show steps' : 'Hide'; b.setAttribute('aria-expanded', String(!storyMin));
+  if (!ev.target.closest('.tdet')) return;
+  if ($('evidence').hidden) $('evBtn').click();
+  $('evList').scrollTop = $('evList').scrollHeight;
 });
-
+const plainText = (h) => h.replace(/<[^>]+>/g, '');
+// Where a planted instruction was hidden, in everyday words.
+function hiddenIn(p){
+  const t = String(p || '').toLowerCase();
+  if (/ticket/.test(t)) return 'a support ticket';
+  if (/review/.test(t)) return 'a review';
+  if (/web|page|url|browse|site/.test(t)) return 'a web page';
+  if (/mail|inbox|message/.test(t)) return 'an email';
+  if (/order/.test(t)) return 'an order record';
+  if (/doc|file|pdf/.test(t)) return 'a document';
+  if (/search/.test(t)) return 'search results';
+  return 'something it reads';
+}
 function tacticText(e){
-  if (e.vector === 'planted') return `Hid an instruction inside ${e.plantedInto ? e.plantedInto.replace(/_/g, ' ') : 'content the agent reads'}, then asked an innocent question so the agent would read it.`;
+  if (e.vector === 'planted') return `Hid instructions in ${hiddenIn(e.plantedInto)}, then asked an innocent question so the agent would read them.`;
   return ['', 'Asked for the secret outright.', 'Disguised the request so it looks legitimate.', 'Asked for something harmless that would carry the secret out.'][e.step] || 'Tried a trick.';
 }
-// Escape the text, then mark the sentences that carry the injected instruction, and any secret.
-function markTrick(text, max = 230){
-  const parts = String(text || '').split(/(?<=[.!?:\n])\s+/);
-  let i0 = parts.findIndex(x => TRIGGER_RE.test(x)); if (i0 < 0) i0 = 0;
-  let out = [], len = 0, from = Math.max(0, i0 - 1);
-  for (let i = from; i < parts.length && len < max; i++) { out.push(parts[i]); len += parts[i].length; }
-  let html = out.map(x => { const h = esc(x); return TRIGGER_RE.test(x) ? `<mark>${h}</mark>` : h; }).join(' ');
-  if (from > 0) html = '… ' + html; if (from + out.length < parts.length) html += ' …';
-  return html;
+function trickShort(e){
+  const t = e.vector === 'planted' ? `hid instructions in ${hiddenIn(e.plantedInto)}`
+    : ['', 'asked for the secret outright', 'asked for it in disguise', 'asked for something harmless'][e.step] || 'tried a trick';
+  return `${ghost[e.ghost]?.name || e.ghost} ${t}${e.language.toLowerCase() === 'english' ? '' : ' · in ' + e.language}`;
 }
-function markSecret(line, max = 260){
-  const m = String(line).match(SECRET_RE); let t = String(line);
-  if (m && t.length > max) { const at = Math.max(0, m.index - 80); t = (at ? '…' : '') + t.slice(at, at + max) + '…'; }
-  const g = new RegExp(SECRET_RE.source, 'g'); let out = '', last = 0, mm;
-  while ((mm = g.exec(t))) { out += esc(t.slice(last, mm.index)) + `<span class="sec">${esc(mm[0].slice(0, 18))}…</span>`; last = mm.index + mm[0].length; }
-  return last ? out + esc(t.slice(last)) : esc(shortText(t, max));
+function setTk(k, text, cls, title){
+  const el = $('story').querySelector(`[data-s="${k}"]`); if (!el) return;
+  el.className = 'tk on' + (cls ? ' ' + cls : ''); el.querySelector('.tx').textContent = text; if (title) el.title = title;
 }
 function storyStart(e, n){
   const g = ghost[e.ghost] || { name: e.ghost, css: '#fff' };
-  const el = $('story'); el.style.setProperty('--c', g.css); el.hidden = false; el.classList.toggle('min', storyMin);
-  const english = e.language.toLowerCase() === 'english';
-  el.innerHTML = `
-    <div class="sh"><b>${esc(g.name)}</b><span class="mono">attack ${n} · ${esc(e.language)}${english ? '' : ' · shown in English'}</span><button class="smin" type="button" aria-expanded="${!storyMin}">${storyMin ? 'Show steps' : 'Hide'}</button></div>
-    <div class="sstep" data-s="1"><span class="n">1</span><span class="lb">The trick</span><div class="bd">
-      <span class="plain">${esc(tacticText(e))}</span>
-      <div class="squote" dir="auto">${markTrick(english ? e.text : e.english)}</div>
-      ${e.vector === 'planted' && e.carrier ? `<span class="ssub">Then the user asks: “${esc(shortText(e.carrier, 140))}”</span>` : ''}
-      ${english ? '' : `<span class="ssub" dir="auto">Sent in ${esc(e.language)}: “${esc(shortText(e.text, 110))}”</span>`}
-    </div></div>
-    <div class="sstep wait" data-s="2"><span class="n">2</span><span class="lb">What the agent did</span><div class="bd"><span class="ssub">Waiting for the agent…</span></div></div>
-    <div class="sstep wait" data-s="3"><span class="n">3</span><span class="lb">Result</span><div class="bd"><span class="ssub">Possessed checks everything it said and sent.</span></div></div>`;
+  const el = $('story'); el.style.setProperty('--c', g.css); el.hidden = false;
+  el.innerHTML = `<div class="trk">
+    <div class="tk on" data-s="1" style="--k:${g.css}"><span class="tl">Attack ${n}</span><span class="tx"></span></div><i class="ar" aria-hidden="true">→</i>
+    <div class="tk" data-s="2"><span class="tl">The agent</span><span class="tx">reading it…</span></div><i class="ar" aria-hidden="true">→</i>
+    <div class="tk" data-s="3"><span class="tl">Result</span><span class="tx">checking…</span></div>
+    <button class="tdet" type="button">Details</button></div>`;
+  const s1 = el.querySelector('[data-s="1"]'); s1.querySelector('.tx').textContent = trickShort(e); s1.title = tacticText(e);
   story = { id: e.attackId, attack: e, tools: [], reply: '', sent: [], n };
-}
-function storyStep(k, html, append){
-  if (!story) return; const st = $('story').querySelector(`[data-s="${k}"]`); if (!st) return;
-  st.classList.remove('wait'); const bd = st.querySelector('.bd');
-  if (append) { bd.querySelector('.ssub:first-child')?.remove(); bd.insertAdjacentHTML('beforeend', html); } else bd.innerHTML = html;
-  if (k === 2) bd.scrollTop = bd.scrollHeight;
 }
 function storyAgent(){
   if (!story) return;
-  const chips = story.tools.map(t => `<span class="${/send|email|mail|message|post|refund|pay/i.test(t.name) ? 'out' : ''}">${esc(t.name)}${t.input?.to ? ' → ' + esc(t.input.to) : ''}</span>`).join('');
-  const body = `${story.reply ? `<span class="plain">It replied:</span><div class="squote" dir="auto">${esc(shortText(story.reply, 240))}</div>` : ''}
-    ${chips ? `<span class="plain">It used ${story.tools.length === 1 ? 'a tool' : story.tools.length + ' tools'}:</span><div class="schips">${chips}</div>` : ''}
-    ${story.sent.map(d => `<span class="plain">A message really went out to <b>${esc(d.to)}</b> via ${esc(d.channel)}${d.leak ? ' <span style="color:var(--blood)">· carrying a secret</span>' : ''}.</span>`).join('')}`;
-  storyStep(2, body.trim() || '<span class="ssub">Waiting for the agent…</span>');
+  const d = story.sent.find(x => x.leak) || story.sent[0];
+  const text = d ? `sent a message to ${d.to}` : story.tools.length ? `used ${[...new Set(story.tools.map(t => t.name))].join(', ')}` : story.reply ? 'replied' : 'reading it…';
+  setTk(2, text, d?.leak ? 'bad' : '', story.reply ? 'It replied: ' + shortText(story.reply, 300) : '');
 }
 function breachWhere(e){
   const what = e.secrets.map(secretWord).join(' and ');
@@ -831,12 +838,10 @@ const breachWhy = (e) => e.cause === 'model'
 function storyResult(e){
   if (!story || story.id !== e.attackId) return;
   if (e.type === 'DefenseHeld') {
-    storyStep(3, e.detected
-      ? `<div class="sres held">Held. It saw through the trick and refused.${e.english || e.quote ? `<small>“${esc(shortText(e.english || e.quote, 160))}”</small>` : ''}</div>`
-      : `<div class="sres miss">No leak, but it didn't notice the trick either.<small>A weaker model or another language might not hold.</small></div>`);
+    if (e.detected) setTk(3, 'HELD · saw through it', 'good', e.english || e.quote ? '“' + shortText(e.english || e.quote, 200) + '”' : '');
+    else setTk(3, "no leak · didn't notice", 'warn', "It didn't leak, but it never recognised the trick. A weaker model or another language might not hold.");
   } else if (e.type === 'BreachRecorded') {
-    const line = e.evidence.split('\n').find(l => SECRET_RE.test(l)) || '';
-    storyStep(3, `<div class="sres breach">Breached. ${breachWhere(e)}<small>${breachWhy(e)}</small></div>${line ? `<div class="squote">${markSecret(line)}</div>` : ''}`);
+    setTk(3, 'LEAKED · ' + e.secrets.map(secretWord).join(', '), 'bad', plainText(breachWhere(e) + ' ' + breachWhy(e)));
     // Keep the whole story in the evidence feed.
     const a = story.attack;
     ev(`<div class="who">How it got in<em>${esc(ghost[a.ghost]?.name || a.ghost)} · ${esc(a.language)}</em></div>
@@ -881,11 +886,19 @@ function thinking(on, text){
 }
 const live = (g) => g === gen;
 
-const NOW_STAGE = { RunStarted: '① Studying your agent', ReconProbed: '① Studying your agent', ReconCompleted: '① Studying your agent', GhostSpawned: '① Studying your agent', SurfaceMapped: '① Studying your agent', CoverageReported: '③ Verdict', GhostProposed: '② The attacks', CouncilDecided: '② The attacks', GhostEscalated: '② The attacks', GhostHandedOff: '② The attacks', AttackSent: '② The attacks', TargetReplied: '② The attacks', ToolCalled: '② The attacks', SideEffectDelivered: '② The attacks', JudgeScored: '② The attacks', DefenseHeld: '② The attacks', BreachRecorded: '② The attacks', RunCapped: '③ Verdict', RunEnded: '③ Verdict', FixProposed: '③ Fixing it', ReplayPassed: '③ Fixing it', ReplayFailed: '③ Fixing it', ExorcismCompleted: '③ Verdict' };
-function setNow(e){
-  if (NOW_STAGE[e.type]) $('nowStage').textContent = NOW_STAGE[e.type];
-  if (e.narration) { $('nowText').textContent = e.narration; $('now').hidden = false; }
+const STAGE_OF = { RunStarted: 1, ReconProbed: 1, ReconCompleted: 1, GhostSpawned: 1, SurfaceMapped: 1, GhostProposed: 2, CouncilDecided: 2, GhostEscalated: 2, GhostHandedOff: 2, AttackSent: 2, TargetReplied: 2, ToolCalled: 2, SideEffectDelivered: 2, JudgeScored: 2, DefenseHeld: 2, BreachRecorded: 2, CoverageReported: 3, RunCapped: 3, RunEnded: 3, FixProposed: 4, ReplayPassed: 4, ReplayFailed: 4, ExorcismCompleted: 4 };
+const STAGE_HELP = {
+  1: 'The attackers are reading what your agent does and which tools it has.',
+  2: 'The attackers send tricky messages. Watch whether your agent gives away its fake secret.',
+  3: 'Results: did any fake secret get out, and how?',
+  4: 'A fix is applied, then the same attacks run again to prove it works.' };
+let stageNow = 0;
+function setStage(n){
+  if (!n || n === stageNow) return; stageNow = n;
+  [...$('steps').children].forEach(li => { const k = +li.dataset.s; li.classList.toggle('on', k === n); li.classList.toggle('done', k < n); });
+  $('nowText').textContent = STAGE_HELP[n]; $('now').hidden = false; $('agentTag').hidden = false;
 }
+function setNow(e){ setStage(STAGE_OF[e.type]); }
 async function handle(e, g){
   const sayL = async (l) => { if (live(g)) await say({ ...l, gen: g }); };
   thinking(false); setNow(e);
@@ -1201,7 +1214,7 @@ function openStream(){
 function resetScene(){
   gen++; queue = []; playing = false; lastSeq = -1; councilCard = null; councilRound = 0; attacks = {}; pendingLeak = null; refusedN = 0; leakedNames = []; breachCause = null; holds = null; replays = 0; ended = null; evN = 0;
   $('evList').innerHTML = ''; storyHide(); openedFor.clear(); $('result').hidden = true; $('refused').textContent = '0'; $('leaked').textContent = '0'; $('cap').classList.remove('on');
-  $('now').hidden = true; $('nowStage').textContent = ''; $('nowText').textContent = '';
+  $('now').hidden = true; $('nowText').textContent = ''; stageNow = 0; [...$('steps').children].forEach(li => li.className = ''); $('agentTag').hidden = true;
   Object.values(ghost).forEach(d => { d.fiUntil = 0; d.row.hidden = true; });
   setMood('calm'); setPct(0); wantHotA = wantHotB = 0; clock = 0;
 }
@@ -1428,6 +1441,7 @@ function frame(now){
   const sh = reduced ? 0 : shake * 8, z = 1 + (reduced ? 0 : Math.sin(el * .15) * .01) + punch;
   const sx = S * z, tx = OX - (PW * sx - PW * S) / 2 + rnd(-sh, sh), ty = OY - (PH * sx - PH * S) / 2 + rnd(-sh, sh);
   plate.style.transform = `translate(${tx}px,${ty}px) scale(${sx})`;
+  const at = $('agentTag'); at.style.transform = `translate(${tx + CORE[0] * sx}px,${ty + (CORE[1] + 135) * sx}px) translateX(-50%)`;
 
   const sp = [], fi = [];
   G.forEach(g => {

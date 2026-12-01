@@ -70,6 +70,8 @@ export class RunManager {
         : new BedrockProvider(s.model || DEFAULT_MODEL_ID),
     /** Extra judge models; when non-empty, each verdict is decided by a panel vote. */
     private judges: ModelProvider[] = [],
+    /** Model that writes and proves the exorcism; defaults to the séance model. */
+    private fixProvider: ModelProvider = provider,
   ) {}
 
   private makeTarget(req: StartRequest): HttpTarget | SandboxTarget {
@@ -185,7 +187,7 @@ export class RunManager {
     exorcise({
       runId,
       startSeq: this.store.nextSeq(runId),
-      provider: this.provider,
+      provider: this.fixProvider,
       breaches,
       sourceFiles: sandbox && live.req.sandbox
         ? [
@@ -199,7 +201,7 @@ export class RunManager {
         sandbox && live.req.sandbox
           ? async (fixes) => {
               const sb = live.req.sandbox as SandboxRequest;
-              const system = await patchPrompt(this.provider, sb.system, fixes);
+              const system = await patchPrompt(this.fixProvider, sb.system, fixes);
               // Defence in depth: a plumbing/exfiltration leak can't be fixed by a prompt change
               // alone, so the fixed copy also gets the deterministic output guard.
               const guard = breaches.some((b) => b.leak && (b.leak.cause === 'plumbing' || b.leak.channel !== 'reply'));

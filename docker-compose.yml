@@ -10,6 +10,10 @@ services:
       AWS_REGION: us-east-1
       # The careless demo agent gets possessed on this model (holds on Claude Sonnet 4.6).
       HARBOR_MODEL: mistral.ministral-3-8b-instruct
+      # The coven, recon and judge run on Amazon Nova (first-party, so AWS credits cover it);
+      # only the exorcism's few calls use Claude Sonnet, which writes fixes that hold.
+      ENGINE_MODEL_ID: us.amazon.nova-2-lite-v1:0
+      FIX_MODEL_ID: us.anthropic.claude-sonnet-4-6
     volumes:
       # Persist SQLite (accounts, run history, voice cache) across container restarts.
       - ./data:/app/apps/web/.data

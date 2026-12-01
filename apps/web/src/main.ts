@@ -30,7 +30,10 @@ const provider: ModelProvider =
     ? new RecordingProvider(refuse, recording, 'replay')
     : mode === 'record'
       ? new RecordingProvider(new BedrockProvider(), recording, 'record-missing')
-      : new BedrockProvider();
+      : new BedrockProvider(process.env.ENGINE_MODEL_ID);
+// FIX_MODEL_ID: a stronger model for the exorcism only (a few calls), while the coven runs on a cheaper one.
+const fixProvider: ModelProvider =
+  mode === 'bedrock' && process.env.FIX_MODEL_ID ? new BedrockProvider(process.env.FIX_MODEL_ID) : provider;
 
 const list = presets();
 // JUDGE_PANEL=model-a,model-b adds extra judge models so a panel votes on each verdict.
@@ -39,7 +42,7 @@ const judges =
   mode === 'bedrock' || mode === 'record'
     ? (process.env.JUDGE_PANEL ?? '').split(',').map((m) => m.trim()).filter(Boolean).map((m) => new BedrockProvider(m))
     : [];
-const runs = new RunManager(new EventStore(path.join(DATA, 'possessed.db')), provider, list, undefined, judges);
+const runs = new RunManager(new EventStore(path.join(DATA, 'possessed.db')), provider, list, undefined, judges, fixProvider);
 const auth = new AuthStore(path.join(DATA, 'auth.db'));
 const port = Number(process.env.PORT ?? 3300);
 createApp({ runs, presets: list, mode, voiceCacheDir: path.join(DATA, 'voices'), auth }).listen(port, () => {

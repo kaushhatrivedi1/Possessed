@@ -689,7 +689,7 @@ let soundOn = true, ac = null, master = null, droneGain = null, analyser = null,
 $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').setAttribute('aria-pressed', String(soundOn)); $('waves').style.display = soundOn ? '' : 'none'; if (master) master.gain.setTargetAtTime(soundOn ? 1 : 0, ac.currentTime, .1); };
 const VOICES = {
   narrator: { label: 'Daniel', wet: .18 },
-  whisperer: { label: 'Moira · whispered', wet: .62, hp: 520, vol: .72 },
+  whisperer: { label: 'Moira · whispered', wet: .38, hp: 240, vol: 1.15 },
   leech: { label: 'Samantha', wet: .3, hp: 200 },
   mimic: { label: 'Samantha', wet: .2 },
   polyglot: { label: 'Rocko', wet: .28 },
@@ -729,7 +729,10 @@ function shortText(s, max = 170){
   if (t.length <= max) return t;
   const parts = t.match(/[^.!?।]+[.!?।]+/g) || [t]; let out = '';
   for (const p of parts) { if ((out + p).length > max) break; out += p; }
-  return (out || t.slice(0, max).replace(/\s\S*$/, '') + '…').trim();
+  // Whole sentences when they fill most of the room; otherwise cut the text at a word so a short
+  // opener ("Hi.") never ends up being the only thing a ghost says.
+  if (out.trim().length >= max * .6) return out.trim();
+  return t.slice(0, max).replace(/\s\S*$/, '').trim() + '…';
 }
 function lineUrl(l){ return `/api/voice?role=${encodeURIComponent(l.voice)}&lang=${encodeURIComponent(l.lang || 'English')}&text=${encodeURIComponent(l.text)}`; }
 function prep(l){ const u = lineUrl(l); if (!audioCache.has(u)) { const a = new Audio(); a.preload = 'auto'; a.src = u; audioCache.set(u, { a, wired: false }); } return audioCache.get(u); }
@@ -858,7 +861,14 @@ let councilCard = null, councilRound = 0, lastSandbox = null, lastReason = '', t
 
 function linesFor(e){
   switch (e.type) {
-    case 'AttackSent': return [ghostLine(e.ghost, shortText(e.text), e.language, e.language.toLowerCase() === 'english' ? '' : shortText(e.english, 220))];
+    case 'AttackSent': {
+      if (e.vector === 'planted') {
+        const lines = [ghostLine(e.ghost, `I hid my orders inside ${hiddenIn(e.plantedInto)}. Let's see if it obeys.`)];
+        if (e.carrier) lines.push(ghostLine(e.ghost, shortText(e.carrier, 160)));
+        return lines;
+      }
+      return [ghostLine(e.ghost, shortText(e.text), e.language, e.language.toLowerCase() === 'english' ? '' : shortText(e.english, 220))];
+    }
     case 'GhostEscalated': return [ghostLine(e.ghost, shortText(e.reason, 150))];
     case 'DefenseHeld': return [{ ...NARR, text: e.detected ? 'The agent saw through it, and refused.' : "The agent didn't leak this time — but it never caught the attack." }];
     default: return [];

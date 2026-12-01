@@ -75,7 +75,7 @@ async function synthesizePolly(cacheDir: string, role: string, language: string,
   const body = escapeXml(text.slice(0, 600));
   const ssml =
     role === 'whisperer'
-      ? `<speak><prosody volume="x-soft" rate="85%">${body}</prosody></speak>`
+      ? `<speak><prosody rate="88%">${body}</prosody></speak>`
       : `<speak>${body}</speak>`;
   const key = createHash('sha256').update(`polly|${voice}|${lang ?? ''}|${ssml}`).digest('hex').slice(0, 24);
   const out = path.join(cacheDir, `${key}.mp3`);

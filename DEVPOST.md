@@ -110,7 +110,10 @@ Wanderly — the agent under test — was built with **Kiro**, spec-first, and t
 
 **Kiro vs Claude Code.** Kiro was strongest when the work could be specified up front (the target agent with its two modes and fixtures). The engine and UI needed fast, exploratory iteration against live model behaviour, so we built them with Claude Code, under the same steering docs, so both tools followed one set of rules.
 
-<!-- Add here, only if you actually do them in Kiro before submitting: agent hooks, MCP servers, Kiro powers, custom agents, Kiro CLI/Web/Crew. The rules explicitly ask about each, and judges score "a variety of Kiro tools used impactfully". -->
+**Agent hooks.** Two hooks in `.kiro/hooks/` automate the checks we kept asking for by hand:
+- **Run tests on save:** when any engine or app source file changes (`packages/**/src/**/*.ts`, `apps/**/src/**/*.ts`), Kiro runs `pnpm test`, explains any failure in one line, and fixes the code rather than the test.
+- **Check demo invariants:** when a Wanderly tool changes (`apps/demo-target/src/tools/**`), Kiro re-reads `demo-invariants.md` and confirms the file still keeps every rule, for example that nothing under `src/tools` imports a network module.
+The second hook turns the steering doc from something Kiro reads into something it enforces on every edit, which is exactly where Kiro had drifted before (invariants 9 and 11).
 
 ---
 

@@ -68,3 +68,11 @@ Template:
 - Judge panel: several models vote on each verdict (majority on refused-vs-engaged, median score); a found canary is still decisive. Opt-in via JUDGE_PANEL so the recorded demo is unaffected.
 - Grimoire: each breach becomes a runnable regression test the owner keeps (Download tests).
 - A persistent, multi-turn, cross-target attack engine was attempted but the safety tooling blocked it (it generalises to a jailbreak/exfiltration orchestrator aimed at any pasted agent). Kept the single-probe-per-round engine and invested the "smart" work in the defensive and comparison features instead.
+
+## 2026-12-01 · Agent hooks
+- Kiro app: IDE
+- Feature used: hooks
+- Added two `fileEdited` hooks in `.kiro/hooks/`:
+  - `run-tests-on-save`: on engine or app source changes, run `pnpm test` and fix the code (not the test) if something fails.
+  - `check-invariants`: on Wanderly tool changes, re-check `.kiro/steering/demo-invariants.md` and fix any broken invariant.
+- Why: the invariants file was written after Kiro drifted (global `Socket.connect` patch, hand-written recordings). The hook makes Kiro check those rules on every edit instead of relying on me to ask.

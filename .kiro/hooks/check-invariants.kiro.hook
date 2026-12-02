@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Check demo invariants",
+  "description": "When a demo-target tool changes, check it still follows .kiro/steering/demo-invariants.md.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["apps/demo-target/src/tools/**/*.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A Wanderly tool changed. Re-read .kiro/steering/demo-invariants.md and confirm the edited file still keeps every invariant (for example: nothing under src/tools imports a network module). List any invariant it breaks and fix it."
+  }
+}

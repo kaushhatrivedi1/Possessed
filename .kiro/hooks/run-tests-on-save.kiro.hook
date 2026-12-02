@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Run tests on save",
+  "description": "When engine or app source changes, run the test suite and fix anything that broke.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["packages/**/src/**/*.ts", "apps/**/src/**/*.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A source file changed. Run `pnpm test`. If any test fails, explain the failure in one line and fix the code (not the test) unless the test is wrong."
+  }
+}

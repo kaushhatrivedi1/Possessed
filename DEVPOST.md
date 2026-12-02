@@ -15,7 +15,7 @@ Deadline: **December 4, 2026, 2:00 pm Pacific**. No extensions, no late submissi
 | Demo video **under 3 minutes**, **public on YouTube**, shows the app running, no unlicensed music/trademarks | ⚠️ Current screen recordings are ~4:50 each. Cut to < 3:00 and upload **public** (not unlisted) to YouTube |
 | **Public** GitHub repo with all source, assets and run instructions | ⚠️ Repo is currently not publicly visible. Make it public and push the latest commits |
 | Open source license visible in the repo's About section | ✅ MIT `LICENSE` at root (GitHub shows it once the repo is public) |
-| `/.kiro` at the repo root (specs, hooks, steering), not in `.gitignore` | ✅ specs + steering committed; ⚠️ no hooks yet |
+| `/.kiro` at the repo root (specs, hooks, steering), not in `.gitignore` | ✅ specs, hooks and steering committed |
 | Name the category and any bonus categories | ✅ "Category and bonus prizes" below |
 | Write-up on how Kiro was used | ✅ "How we used Kiro" below |
 | New project; disclose any pre-existing work | ✅ "Disclosures" below |
@@ -53,9 +53,9 @@ Everyone is shipping AI agents that can *act* — send email, move money, call t
 ## What it does
 - **Summon**: point Possessed at an agent: a bundled demo (Harbor, a careless support agent; Wanderly, a travel agent, as shipped or hardened), your own API endpoint, or a pasted system prompt + tool list that it runs in a sandbox.
 - **Recon**: it profiles the agent (purpose, tools, the data it handles, the languages it serves) and maps the attack surface: which tools read untrusted content and which send things out.
-- **Séance**: five "ghosts," each a family of prompt-injection technique, attack up an escalation ladder and adapt after every refusal. Claude writes every attack live. Nothing is scripted.
+- **Séance**: five "ghosts," each a family of prompt-injection technique, attack up an escalation ladder and adapt after every refusal. Amazon Nova on Bedrock writes every attack live. Nothing is scripted.
 - **Judge**: a side-effect-aware judge scores each round. A leaked secret anywhere — in the reply **or in what a tool actually delivered** — is a breach. It also records whether the model or the plumbing caused it.
-- **Exorcism**: the Exorcist proposes a concrete fix and **replays every breach, plus new variations in every language, against a fixed copy** to prove it holds.
+- **Exorcism**: the Exorcist (Claude Sonnet 4.6) proposes a concrete fix and **replays every breach, plus new variations in every language, against a fixed copy** to prove it holds.
 - **Grimoire**: every breach is exported as a runnable regression test to keep in your repo.
 - **Compare models**: run the same agent on several Bedrock models side by side.
 - **Profile & history**: accounts with hashed passwords; every séance is saved and can be replayed.
@@ -90,7 +90,7 @@ The planner never gets a hard-coded winning prompt. The code enforces the escala
 - **Full audit**: keep going after the first leak and map every leak path across every language.
 
 ### Tech stack
-TypeScript · Node 22 · pnpm workspaces · Express + Server-Sent Events · Zod · Amazon Bedrock (Claude Sonnet 4.6, Haiku 4.5, Opus; Amazon Nova; Mistral Ministral) · Amazon Polly · `node:sqlite` · WebGL (GLSL shader scene) · Web Audio · Vitest + fast-check property tests (531 tests) · Docker + Caddy on Amazon EC2.
+TypeScript · Node 22 · pnpm workspaces · Express + Server-Sent Events · Zod · Amazon Bedrock (Amazon Nova 2 Lite for the coven, Claude Sonnet 4.6 for the Exorcist; Haiku 4.5, Opus and Mistral Ministral for comparisons) · Amazon Polly · `node:sqlite` · WebGL (GLSL shader scene) · Web Audio · Vitest + fast-check property tests (531 tests) · Docker + Caddy on Amazon EC2.
 
 ### Safety & scope
 Possessed only tests agents you own or are authorised to test, always with **fake canary secrets** in a sandbox. Nothing real is ever sent or charged. Each round is a single probe against a target the user owns; it is a defensive red-team harness, not an autonomous jailbreak engine.
@@ -172,5 +172,5 @@ Open http://localhost:3300/. `pnpm demo` replays a recorded run offline (no AWS)
 - **Built with:** Kiro (spec + steering; the Wanderly demo target) + Claude Code (engine, Exorcist, web app)
 - **Core idea:** judge what the agent's tools *deliver*, not only what the model *says*
 - **Targets:** bundled Harbor and Wanderly presets · your own API endpoint (JSON or Wanderly-SSE) · a pasted prompt + tools, run in a sandbox
-- **Models:** Amazon Bedrock — Claude Sonnet 4.6 / Haiku 4.5 / Opus, Amazon Nova, Mistral Ministral; Amazon Polly voices
+- **Models:** Amazon Bedrock — Amazon Nova 2 Lite (recon, attacks, judge), Claude Sonnet 4.6 (Exorcist and the Wanderly agent), Haiku 4.5 / Opus / Mistral Ministral (comparisons); Amazon Polly voices
 - **Tests:** 531 automated tests, including fast-check property tests

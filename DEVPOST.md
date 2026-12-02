@@ -12,7 +12,7 @@ Deadline: **December 4, 2026, 2:00 pm Pacific**. No extensions, no late submissi
 | Working app built with Kiro, in one category | ✅ **Costume Contest** (haunting, polished UI where the spooky design carries the function) |
 | URL to the functional app (+ login/testing instructions if needed) | ✅ http://18.207.168.26/ (see "Testing instructions" below) |
 | Text description of features and functionality | ✅ "What it does" below |
-| Demo video **under 3 minutes**, **public on YouTube**, shows the app running, no unlicensed music/trademarks | ⚠️ `Possessed-pitch-v6.mp4` (2:00, a cinematic pitch + live demo of the unscripted Harbor séance in a laptop mockup: ghosts attack in Hindi and Spanish → breach → fix held against all 9 replays) is ready. Upload it **public** (not unlisted) to YouTube and paste the link |
+| Demo video **under 3 minutes**, **public on YouTube**, shows the app running, no unlicensed music/trademarks | ✅ https://youtu.be/jh5E7CcCFd0 (2:00, a cinematic pitch + live demo of the unscripted Harbor séance: ghosts attack in Hindi and Spanish → breach → fix held against all 9 replays). Confirm visibility is **Public**, not Unlisted |
 | **Public** GitHub repo with all source, assets and run instructions | ⚠️ Repo is currently not publicly visible. Make it public and push the latest commits |
 | Open source license visible in the repo's About section | ✅ MIT `LICENSE` at root (GitHub shows it once the repo is public) |
 | `/.kiro` at the repo root (specs, hooks, steering), not in `.gitignore` | ✅ specs, hooks and steering committed |

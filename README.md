@@ -7,6 +7,8 @@ Built for Kiroween 2026 (Costume Contest). See `KIRO_LOG.md` for how it was buil
 **The finding that drives it:** Claude refused every prompt-injection and social-engineering trick we tried. Possessed still found the leak: the demo agent's email tool quietly appends secret keys to every email it delivers. So Possessed judges what your agent's tools *actually deliver*, not only what the model says.
 
 ## Try it live
+**Demo video (2 min):** https://youtu.be/jh5E7CcCFd0
+
 **http://18.207.168.26/** (no login needed; an account is optional and only saves your run history).
 
 1. Press **Get started**.

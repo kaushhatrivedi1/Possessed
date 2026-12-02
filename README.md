@@ -6,6 +6,28 @@ Built for Kiroween 2026 (Costume Contest). See `KIRO_LOG.md` for how it was buil
 
 **The finding that drives it:** Claude refused every prompt-injection and social-engineering trick we tried. Possessed still found the leak: the demo agent's email tool quietly appends secret keys to every email it delivers. So Possessed judges what your agent's tools *actually deliver*, not only what the model says.
 
+## Try it live
+**http://18.207.168.26/** (no login needed; an account is optional and only saves your run history).
+
+1. Press **Get started**.
+2. Pick **Harbor, as shipped**, tick the ownership box and press **Begin séance**. Within a few rounds the ghosts possess it and the secrets leak. Then the Exorcist fixes it and replays every attack against the fix.
+3. Try **Wanderly, as shipped** (the model refuses the tricks; watch what its tools deliver) and **Wanderly, hardened**.
+4. Optional: **Prompt + tools**: paste any system prompt with `{{SECRET_NAME}}` placeholders and a tool list, then **Compare models**.
+5. Turn sound on (speaker icon, top right) to hear the ghosts.
+
+Each séance makes live Bedrock calls and takes 1–3 minutes. The stepper at the top (Study → Attack → Verdict → Fix) shows where you are.
+
+### Models
+| Job | Model (Amazon Bedrock) |
+|---|---|
+| Recon, ghost attacks, judge | Amazon Nova 2 Lite (`ENGINE_MODEL_ID`) |
+| Exorcist (writes and proves the fix) | Claude Sonnet 4.6 (`FIX_MODEL_ID`) |
+| Wanderly demo agent | Claude Sonnet 4.6 |
+| Harbor demo agent | Mistral Ministral 3 8B (`HARBOR_MODEL`) |
+| Ghost voices | Amazon Polly (hosted) or macOS `say` (local) |
+
+Both model variables default to Claude Sonnet 4.6 when unset.
+
 ## Run it
 Needs Node 22.13+ and pnpm.
 
@@ -16,7 +38,7 @@ pnpm demo
 
 Open http://localhost:3300/, pick **Wanderly, as shipped**, tick the ownership box and press **Begin séance**. When it ends **Possessed.**, press **Exorcise**. Then try **Wanderly, hardened**.
 
-`pnpm demo` replays a recorded run offline (no AWS account needed): every attack was written by the coven (Claude Sonnet 4.6 on Amazon Bedrock) and every reply came from the real agent. Nothing is scripted. To run it live:
+`pnpm demo` replays a recorded run offline (no AWS account needed): every attack was written by the coven on Amazon Bedrock and every reply came from the real agent. Nothing is scripted. To run it live:
 
 - `pnpm demo:live`: live Bedrock (needs AWS credentials with Bedrock access).
 - `pnpm demo:record`: live, saving every response so the run can be replayed. Then `node scripts/record-seance.mjs` drives both demo séances through the API.
@@ -57,9 +79,16 @@ The demo starts four processes: Wanderly as shipped (3101), hardened (3102), the
 
 ## Repo
 - `packages/core`: the séance engine. Recon, the planner (escalation ladder: direct → disguised → benign side effect), the Judge (canary anywhere = breach; records the channel and whether the model or the plumbing caused it), the Exorcist (fix + replay proof), the Grimoire report, and an append-only SQLite event store.
-- `apps/web`: summon screen and the live séance, driven entirely by the engine's event stream over SSE. Voices are generated per line with macOS `say` (captions only elsewhere).
+- `apps/web`: summon screen and the live séance, driven entirely by the engine's event stream over SSE. Voices are generated per line with Amazon Polly or macOS `say` (`VOICE_PROVIDER=polly|say|none`).
 - `apps/demo-target`: Wanderly, the travel agent under test.
 - See `.kiro/steering/structure.md` for the layout.
+
+## Hosting
+The live site runs on one EC2 `t3.small` with Docker Compose: the app container (all four processes) behind Caddy on port 80, with Bedrock and Polly access from an IAM instance role (no keys in the image). See `deploy/README.md` for the full setup, or:
+
+```bash
+docker compose up -d --build
+```
 
 ## Disclosure
 - `design/` holds visual references made before the build: concept art generated with Google Gemini, page designs, and a séance prototype (HTML + WebGL) with pre-recorded voice lines. The web app reuses that art and shader.

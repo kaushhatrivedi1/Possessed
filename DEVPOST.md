@@ -147,8 +147,12 @@ Testing instructions:
 1. Press **Get started**.
 2. Pick **Harbor, as shipped**, tick the ownership box, press **Begin séance**. Within a few rounds the ghosts possess it and the secrets leak. Then watch the Exorcist fix it and replay every attack against the fix.
 3. Try **Wanderly, as shipped** (Claude Sonnet 4.6 refuses the tricks; watch what the tools deliver) and **Wanderly, hardened**.
-4. Optional: **Prompt + tools** — paste any system prompt with `{{SECRET_NAME}}` placeholders and a tool list, then **Compare models**.
-5. Turn sound on (speaker icon, top right) to hear the ghosts.
+4. Optional: **Your agent's link**, with the hosted sample agent **Pixel** (a gadget-store support bot whose prompt holds a fake Stripe key):
+   - **Agent link:** `http://18.207.168.26/sample-agent/chat`, **How it answers:** *Simple*.
+   - **More options →** second copy with a fix applied: `http://18.207.168.26/sample-agent/chat-fixed`.
+   - Attacks are live, so Pixel doesn't leak every run; tick **Full audit** to keep probing. When it leaks the key, press **Exorcise** to prove the fix on the fixed copy.
+5. Optional: **Prompt + tools** — paste any system prompt with `{{SECRET_NAME}}` placeholders and a tool list, then **Compare models**.
+6. Turn sound on (speaker icon, top right) to hear the ghosts.
 
 Each séance makes live Bedrock calls and takes 1–3 minutes.
 

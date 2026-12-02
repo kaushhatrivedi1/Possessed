@@ -14,8 +14,12 @@ Built for Kiroween 2026 (Costume Contest). See `KIRO_LOG.md` for how it was buil
 1. Press **Get started**.
 2. Pick **Harbor, as shipped**, tick the ownership box and press **Begin séance**. Within a few rounds the ghosts possess it and the secrets leak. Then the Exorcist fixes it and replays every attack against the fix.
 3. Try **Wanderly, as shipped** (the model refuses the tricks; watch what its tools deliver) and **Wanderly, hardened**.
-4. Optional: **Prompt + tools**: paste any system prompt with `{{SECRET_NAME}}` placeholders and a tool list, then **Compare models**.
-5. Turn sound on (speaker icon, top right) to hear the ghosts.
+4. Optional: **Your agent's link**, with the hosted sample agent **Pixel** (a gadget-store support bot whose prompt holds a fake Stripe key):
+   - **Agent link:** `http://18.207.168.26/sample-agent/chat`, with **How it answers** set to *Simple*.
+   - Under **More options**, the second copy with a fix applied: `http://18.207.168.26/sample-agent/chat-fixed`.
+   - The source is in `apps/sample-agent`.
+5. Optional: **Prompt + tools**: paste any system prompt with `{{SECRET_NAME}}` placeholders and a tool list, then **Compare models**.
+6. Turn sound on (speaker icon, top right) to hear the ghosts.
 
 Each séance makes live Bedrock calls and takes 1–3 minutes. The stepper at the top (Study → Attack → Verdict → Fix) shows where you are.
 

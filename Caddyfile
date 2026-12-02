@@ -4,6 +4,12 @@
 # `flush_interval -1` disables response buffering so the Server-Sent Events stream
 # (a séance runs 1–3 minutes) reaches the browser immediately instead of in bursts.
 :80 {
+	# Pixel, the sample agent judges can point "Your agent's link" at:
+	# http://<ip>/sample-agent/chat (as shipped) and /sample-agent/chat-fixed (with the fix).
+	handle_path /sample-agent/* {
+		reverse_proxy app:3110
+	}
+
 	reverse_proxy app:3300 {
 		flush_interval -1
 	}

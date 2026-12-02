@@ -7,7 +7,8 @@ which App Runner's ~120 s request cap would cut off, and because the VM's disk k
 Bedrock credentials from an **IAM instance role**, which Lightsail VMs can't attach.
 
 The container runs the whole stack (`node scripts/demo.mjs live`): three Wanderly instances
-(3101/3102/3103) + the web app (3300). Only the web app is exposed, through Caddy on port 80.
+(3101/3102/3103), the web app (3300) and Pixel, the sample agent (3110). Caddy on port 80 exposes
+the web app, and Pixel under `/sample-agent/` (`/sample-agent/chat` and `/sample-agent/chat-fixed`).
 
 > **Voices:** on Linux the app uses Amazon Polly (`deploy/bedrock-policy.json` grants
 > `polly:SynthesizeSpeech`); lines are cached in SQLite so each is synthesized once.

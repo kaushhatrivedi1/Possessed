@@ -35,6 +35,10 @@ const procs = [
   wanderly('fixed', 3103, { MODE: 'vulnerable', WANDERLY_DEBUG_FOOTER: '0' }),
   { name: 'web', cwd: path.join(ROOT, 'apps/web'), env: { PORT: process.env.PORT ?? '3300', ENGINE_PROVIDER: engineProvider, ENGINE_RECORDING: 'recordings/engine.jsonl' } },
 ];
+// Pixel, the sample agent for "Your agent's link", calls Bedrock live, so it only runs in live/record.
+if (mode !== 'replay') {
+  procs.push({ name: 'sample-agent', cwd: path.join(ROOT, 'apps/sample-agent'), env: { PORT: process.env.SAMPLE_AGENT_PORT ?? '3110' } });
+}
 
 const children = procs.map((p) => {
   const child = spawn(path.join(p.cwd, 'node_modules/.bin/tsx'), ['src/main.ts'], {

@@ -9,8 +9,8 @@ Bedrock credentials from an **IAM instance role**, which Lightsail VMs can't att
 The container runs the whole stack (`node scripts/demo.mjs live`): three Wanderly instances
 (3101/3102/3103) + the web app (3300). Only the web app is exposed, through Caddy on port 80.
 
-> **Voices:** spoken voices are generated with macOS `say`, which doesn't exist on Linux, so the
-> hosted site is **captions-only**. The voiced version is the recorded submission video.
+> **Voices:** on Linux the app uses Amazon Polly (`deploy/bedrock-policy.json` grants
+> `polly:SynthesizeSpeech`); lines are cached in SQLite so each is synthesized once.
 
 ## Fast path — provisioning script
 
